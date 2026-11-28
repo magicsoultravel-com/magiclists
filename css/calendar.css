@@ -18,41 +18,122 @@
     min-height: 0;
 }
 
+/* In a sized panel the mount is a flex column: the toolbar keeps its height and
+   the grid container becomes the only scroller, so the header never scrolls
+   away and the month grid can stretch to the full section height. */
 .tool-panel--calendar:not(.tool-panel--auto-height) .tool-mount--calendar {
     flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     height: 100%;
     min-height: 0;
+    overflow: hidden;
 }
 
+/* One nowrap row: prev / title / next on the left, view + action chips on the
+   right. Keeping it single-row keeps D M Y T BH + in the same spot in every
+   view instead of jumping when the view buttons change width. */
 .calendar-toolbar {
-    margin-bottom: 0.3rem;
-}
-
-.calendar-footer {
-    margin-top: 0.3rem;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin: 0 0 0.3rem;
 }
 
 .calendar-nav,
-.calendar-view-buttons {
+.calendar-actions {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.2rem;
+}
+
+.calendar-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.calendar-actions {
+    flex: 0 0 auto;
+}
+
+/* 22x22 chips: the same compact footprint as the sidebar header and quick
+   action icon buttons, so the calendar toolbar reads as sidebar chrome. */
+.calendar-toolbar-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    min-height: 22px;
+    padding: 0;
+    font-size: 0.68rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+/* Sidebar-style active state (accent tint) instead of the solid .btn.active
+   fill, which would overpower the small chips. */
+.calendar-actions .calendar-toolbar-btn.active {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color));
 }
 
 .calendar-title {
-    min-width: 120px;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
     color: var(--text-main);
-    font-size: 0.75rem;
+    font-size: 0.68rem;
     font-weight: 600;
+    line-height: 1.2;
     text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-bh-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.calendar-bh-popover {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 12;
+    width: 172px;
+    padding: 0.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.calendar-bh-popover.is-hidden {
+    display: none;
 }
 
 .calendar-holiday-select {
-    margin-left: 0.25rem;
-    max-width: 160px;
+    display: block;
+    width: 100%;
+    min-height: 24px;
+    padding: 0.18rem 0.3rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.62rem;
 }
 
 .calendar-grid-container {
+    flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
 }
@@ -67,11 +148,18 @@
     grid-template-columns: var(--calendar-week-gutter, 1rem) repeat(7, minmax(0, 1fr));
 }
 
+/* Month grid fills the section: full panel width, and the week rows share the
+   available height at 1fr so resizing the tool never leaves blank bands or
+   side gutters around the tiles. */
 .calendar-month-grid {
     --calendar-week-gutter: 1.05rem;
-    gap: 1px;
-    max-width: min(100%, 560px);
-    margin: 0 auto;
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(20px, 1fr);
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
 }
 
 .calendar-weekday,
@@ -120,8 +208,8 @@
 }
 
 .calendar-day {
-    background: var(--bg-card);
-    border: none;
+    background: color-mix(in srgb, var(--text-main) 4%, var(--bg-card));
+    border: 1px solid color-mix(in srgb, var(--text-main) 6%, transparent);
     border-radius: 2px;
 }
 
@@ -146,6 +234,13 @@
 .calendar-note-item:hover {
     border-color: var(--accent);
     background: rgba(255, 255, 255, 0.045);
+}
+
+/* The shared hover wash sits on the panel surface, which is darker than the
+   tile surface; plain tiles need a lift instead. Event days keep their inline
+   colour because inline styles win over this rule. */
+.calendar-day:hover {
+    background: color-mix(in srgb, var(--text-main) 9%, var(--bg-card));
 }
 
 /* Sundays and the holidays of the selected country stay readable without a
@@ -262,16 +357,16 @@
 
 .calendar-hour {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     gap: 0.5rem;
-    min-height: 30px;
-    padding: 0.3rem 0.45rem;
+    min-height: 26px;
+    padding: 0.22rem 0.45rem;
     border-bottom: 1px solid var(--border-color);
 }
 
 .calendar-hour-label {
     color: var(--text-muted);
-    font-size: 0.66rem;
+    font-size: 0.62rem;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
 }
@@ -282,7 +377,7 @@
     padding: 0.25rem 0.45rem;
     border-radius: 4px;
     color: var(--text-main);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
 }
 
 .calendar-notes-modal {
@@ -307,7 +402,7 @@
 
 .calendar-notes-title {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.72rem;
 }
 
 /* Close button of the day popout. .card-act already supplies the 16px icon
@@ -315,21 +410,6 @@
    it out of the header. */
 .calendar-notes-close {
     flex: 0 0 auto;
-}
-
-.tool-mount--calendar .calendar-holiday-select {
-    font-size: 0.66rem;
-    padding: 0.22rem 0.35rem;
-}
-
-.tool-mount--calendar .calendar-title {
-    font-size: 0.82rem;
-}
-
-.tool-mount--calendar .calendar-toolbar,
-.tool-mount--calendar .calendar-footer {
-    margin-bottom: 0.4rem;
-    margin-top: 0.4rem;
 }
 
 .calendar-notes-list {
@@ -355,15 +435,10 @@
          max-height: calc(100vh - 16px);
      }
 
-    .calendar-title {
-        order: -1;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .calendar-holiday-select {
-        max-width: 100%;
-        margin-left: 0;
+    /* Keep the single toolbar row: the chips stay 22px and the title gives up
+       its space (with ellipsis) instead of wrapping the controls. */
+    .calendar-toolbar {
+        gap: 0.2rem;
     }
 
     .calendar-day,

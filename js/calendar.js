@@ -48,6 +48,7 @@ export const Calendar = {
     autoSaveTimer: null,
     eventsModal: null,
     eventsModalBinding: null,
+    holidayPopoverBinding: null,
     
     isItemCalendarHidden(itemId) {
         try {
@@ -101,6 +102,7 @@ export const Calendar = {
         const stepModals = document.querySelectorAll('.step-date-modal');
         stepModals.forEach(modal => modal.remove());
         this.closeEventsList();
+        this.closeHolidayPopover();
 
         if (this.mountZone) this.mountZone.innerHTML = '';
 
@@ -258,49 +260,60 @@ export const Calendar = {
     },
     
     render() {
+        this.closeHolidayPopover();
         this.saveState();
-        
-        const viewButtons = `
-            <div class="calendar-view-buttons">
-                <button class="btn btn--compact ${this.currentView === 'month' ? 'active' : ''}" data-view="month">Month</button>
-                <button class="btn btn--compact ${this.currentView === 'year' ? 'active' : ''}" data-view="year">Year</button>
-                <button class="btn btn--compact ${this.currentView === 'day' ? 'active' : ''}" data-view="day">Day</button>
+
+        const title = this.getTitle();
+        const viewChip = (view, glyph, label) => {
+            const isActive = this.currentView === view;
+            return `<button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn${isActive ? ' active' : ''}" data-view="${view}" title="${label}" aria-label="${label}" aria-pressed="${isActive ? 'true' : 'false'}">${glyph}</button>`;
+        };
+        const actionChips = `
+            <div class="calendar-actions">
+                ${viewChip('day', 'D', 'Day view')}
+                ${viewChip('month', 'M', 'Month view')}
+                ${viewChip('year', 'Y', 'Year view')}
+                <button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn" id="calendar-today" title="Today" aria-label="Today">T</button>
+                <div class="calendar-bh-wrap">
+                    <button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn" id="calendar-holidays-toggle" title="Bank holidays" aria-label="Bank holidays" aria-haspopup="dialog" aria-expanded="false">BH</button>
+                    <div class="calendar-bh-popover is-hidden" role="dialog" aria-label="Bank holidays">
+                        <select id="holiday-country-select" class="calendar-holiday-select" aria-label="Bank holidays country">
+                            ${Object.entries(Holidays.countries).map(([code, name]) =>
+                                `<option value="${code}" ${Holidays.getCountry() === code ? 'selected' : ''}>${name}</option>`
+                            ).join('')}
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn" id="calendar-add-note" title="New note" aria-label="New note">+</button>
             </div>
         `;
-        
+
         let content = '';
         if (this.currentView === 'month') content = this.renderMonthView();
         else if (this.currentView === 'year') content = this.renderYearView();
         else if (this.currentView === 'day') content = this.renderDayView();
-        
+
         this.mountZone.innerHTML = `
-            <div class="toolbar toolbar--spread calendar-toolbar">
+            <div class="toolbar calendar-toolbar">
                 <div class="calendar-nav">
-                    <button class="btn btn--compact btn-icon" id="calendar-prev">◀</button>
-                    <span id="calendar-title" class="calendar-title">${this.getTitle()}</span>
-                    <button class="btn btn--compact btn-icon" id="calendar-next">▶</button>
-                    <select id="holiday-country-select" class="btn btn--compact calendar-holiday-select">
-                        ${Object.entries(Holidays.countries).map(([code, name]) => 
-                            `<option value="${code}" ${Holidays.getCountry() === code ? 'selected' : ''}>${name}</option>`
-                        ).join('')}
-                    </select>
+                    <button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn" id="calendar-prev" title="Previous" aria-label="Previous">◀</button>
+                    <span id="calendar-title" class="calendar-title" title="${escapeAttr(title)}">${escapeHTML(title)}</span>
+                    <button type="button" class="btn btn--compact btn--icon calendar-toolbar-btn" id="calendar-next" title="Next" aria-label="Next">▶</button>
                 </div>
-                ${viewButtons}
+                ${actionChips}
             </div>
             <div id="calendar-grid" class="calendar-grid-container">
                 ${content}
             </div>
-            <div class="toolbar toolbar--spread calendar-footer">
-                <button class="btn btn--compact" id="calendar-today">Today</button>
-                <button class="btn btn--compact" id="calendar-add-note">+ Add Note</button>
-            </div>
         `;
+
         
         document.getElementById('calendar-prev').addEventListener('click', () => this.navigate(-1));
         document.getElementById('calendar-next').addEventListener('click', () => this.navigate(1));
         document.getElementById('calendar-today').addEventListener('click', () => {
             this.setDefaultDateForView(this.currentView);
             this.render();
+            if (this.currentView === 'year') this.scrollTodayIntoView();
         });
         document.getElementById('calendar-add-note').addEventListener('click', () => {
             const defaultDate = this.currentView === 'day' ? this.currentDate : new Date();
@@ -311,17 +324,89 @@ export const Calendar = {
             Holidays.setCountry(e.target.value);
             this.render();
         });
-        
-        document.querySelectorAll('[data-view]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const newView = e.target.getAttribute('data-view');
-                this.currentView = newView;
-                this.setDefaultDateForView(newView);
+
+        this.mountZone.querySelectorAll('[data-view]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.currentView = btn.dataset.view;
+                this.setDefaultDateForView(this.currentView);
                 this.render();
             });
         });
 
+        this.bindHolidayPopover();
         this.bindGridEvents();
+    },
+
+    /**
+     * Country picker behind the toolbar's BH chip. The document listeners hang
+     * off an AbortController because render() rebuilds the toolbar on every
+     * navigation - a plain document listener would stack up per render.
+     */
+    bindHolidayPopover() {
+        const btn = this.mountZone?.querySelector('#calendar-holidays-toggle');
+        const popover = this.mountZone?.querySelector('.calendar-bh-popover');
+        if (!btn || !popover) return;
+
+        const binding = new AbortController();
+        this.holidayPopoverBinding = binding;
+
+        const setOpen = (open) => {
+            popover.classList.toggle('is-hidden', !open);
+            btn.classList.toggle('active', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setOpen(popover.classList.contains('is-hidden'));
+        }, { signal: binding.signal });
+
+        document.addEventListener('pointerdown', (e) => {
+            if (!popover.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+        }, { signal: binding.signal });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        }, { signal: binding.signal });
+    },
+
+    /** Close the BH picker and release its document listeners. */
+    closeHolidayPopover() {
+        if (this.holidayPopoverBinding) {
+            this.holidayPopoverBinding.abort();
+            this.holidayPopoverBinding = null;
+        }
+        const popover = this.mountZone?.querySelector?.('.calendar-bh-popover');
+        if (popover) popover.classList.add('is-hidden');
+        const btn = this.mountZone?.querySelector?.('#calendar-holidays-toggle');
+        if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    },
+
+    /**
+     * The year view is taller than a shrunk tool panel, so "Today" has to bring
+     * the today cell into view by scrolling the calendar section itself -
+     * never the page behind the panel.
+     */
+    scrollTodayIntoView() {
+        const scroller = this.mountZone?.querySelector?.('#calendar-grid');
+        const todayEl = this.mountZone?.querySelector?.('.calendar-year-day-today');
+        if (!scroller || !todayEl || typeof todayEl.getBoundingClientRect !== 'function') return;
+
+        const scrollerRect = scroller.getBoundingClientRect();
+        const todayRect = todayEl.getBoundingClientRect();
+        const margin = 8;
+        if (todayRect.top >= scrollerRect.top + margin && todayRect.bottom <= scrollerRect.bottom - margin) return;
+
+        const top = scroller.scrollTop + (todayRect.top - scrollerRect.top) - (scrollerRect.height - todayRect.height) / 2;
+        const target = Math.max(0, top);
+        if (typeof scroller.scrollTo === 'function') {
+            scroller.scrollTo({ top: target, behavior: 'smooth' });
+        } else {
+            scroller.scrollTop = target;
+        }
     },
 
     /**

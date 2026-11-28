@@ -16,6 +16,7 @@ export const CalendarTool = {
     destroy() {
         Calendar.onInlineClose = null;
         Calendar.closeEventsList?.();
+        Calendar.closeHolidayPopover?.();
         if (Calendar.mountZone) Calendar.mountZone.innerHTML = '';
         Calendar.inlineMode = false;
     }
