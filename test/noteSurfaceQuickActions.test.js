@@ -19,14 +19,26 @@ describe('note quick actions · board surface', () => {
     it('renders the full board toolbar with a toggle, not a close button', async () => {
         const html = await board({ id: 'n1' });
 
-        assert.match(html, /class="card-actions" data-action-count="12" data-surface="board"/);
-        for (const cls of ['popout', 'draw', 'planner', 'cal', 'emoji', 'copy',
+        assert.match(html, /class="card-actions" data-action-count="13" data-surface="board"/);
+        for (const cls of ['popout', 'draw', 'planner', 'focus', 'cal', 'emoji', 'copy',
             'note-package', 'pin', 'color', 'attach', 'hide', 'edit', 'toggle']) {
             assert.ok(has(html, cls), `board toolbar is missing ${cls}`);
         }
         assert.match(html, /class="card-act card-act--toggle" title="Expand note"/);
         assert.equal(has(html, 'close'), false, 'no modal close button on the board');
         assert.equal(html.includes('modal-card-actions'), false);
+    });
+
+    it('offers MagicFocus on a note without a planner', async () => {
+        // MagicFocus used to be planner-gated, which hid the toggle on most notes.
+        const plain = await board({ id: 'n1' });
+        assert.ok(has(plain, 'focus'), 'a planner-less board note still offers magicFocus');
+        assert.match(plain, /class="card-act card-act--focus" data-note-id="n1" title="Open magicFocus" aria-label="Open magicFocus" aria-pressed="false"/);
+
+        // Hiding the planner must not take the toggle away either.
+        const hidden = await board({ id: 'n1', planner: { columns: {} }, plannerHidden: true });
+        assert.ok(has(hidden, 'focus'));
+        assert.match(hidden, /class="card-act card-act--planner" data-note-id="n1" title="Show planner"/, 'the planner toggle reports hidden');
     });
 
     it('follows the expanded state and the spatial tile size', async () => {
@@ -42,7 +54,7 @@ describe('note quick actions · board surface', () => {
     it('adds a drag handle only when the card is draggable and unpinned', async () => {
         const draggable = await board({}, { showDrag: true });
         assert.ok(has(draggable, 'drag'));
-        assert.match(draggable, /data-action-count="13"/);
+        assert.match(draggable, /data-action-count="14"/);
 
         const pinned = await board({}, { showDrag: true, pinned: true });
         assert.equal(has(pinned, 'drag'), false, 'a pinned card cannot be dragged');
@@ -75,18 +87,30 @@ describe('note quick actions · modal and popout surfaces', () => {
         const html = await board({ id: 'n1' }, { surface: 'popout' });
 
         assert.match(html, /data-surface="popout" data-action-count|data-action-count="7" data-surface="popout"/);
-        for (const cls of ['popout', 'draw', 'planner', 'pin', 'hide', 'edit', 'drag', 'toggle']) {
+        for (const cls of ['popout', 'draw', 'planner', 'focus', 'pin', 'hide', 'edit', 'drag', 'toggle']) {
             assert.equal(has(html, cls), false, `popout toolbar should not render ${cls}`);
         }
         assert.ok(has(html, 'window-size'), 'popout collapses its own window instead');
         assert.ok(has(html, 'emoji') && has(html, 'copy') && has(html, 'attach'));
     });
 
+    it('keeps the focus toggle in the modal and the focus header', async () => {
+        // The modal editor hands the note to Focus, so it needs the toggle.
+        const modal = await board({ id: 'n1' }, { surface: 'modal' });
+        assert.ok(has(modal, 'focus'));
+
+        // magicFocus/render.js inserts its layout-settings cog *after* this
+        // button, so the focus surface header must keep rendering it.
+        const focus = await board({ id: 'n1' }, { surface: 'focus' });
+        assert.ok(has(focus, 'focus'));
+        assert.match(focus, /card-act--focus is-active/);
+    });
+
     it('marks a popped-out board note with the pop-in action', async () => {
         const html = await board({ id: 'n1' }, { poppedOut: true });
 
         assert.match(html, /class="card-act card-act--popin" title="Pop in \(return note to board\)"/);
-        assert.match(html, /data-action-count="13"/, 'the pop-in button counts');
+        assert.match(html, /data-action-count="14"/, 'the pop-in button counts');
         assert.match(html, /card-act--popout is-active" data-note-id="n1" title="Focus popout window"/);
     });
 });

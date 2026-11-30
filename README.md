@@ -319,7 +319,7 @@ its own.
 | `noteSurfaceHtml/quickActions.js` | the card toolbar string (board / modal / popout) |
 | `noteSurfaceHtml/metaFooter.js` | footer markup + size/line/date stats |
 | `noteSurfaceHtml/checklistMarkup.js` | expanded checklist, done section |
-| `noteSurfaceHtml/body.js` | content field, bodies, side sections, rich-text helpers |
+| `noteSurfaceHtml/body.js` | content field, bodies, side sections, flat⇄sectioned reconcile, rich-text helpers |
 | `noteSurfaceHtml/shell.js` | title, format + config panels, shell assembly |
 | `noteSurfaceHtml/card.js` | theme, category band, board card + in-place refreshers |
 

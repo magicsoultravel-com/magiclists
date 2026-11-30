@@ -50,6 +50,111 @@ describe('note body · visibility rules', () => {
     });
 });
 
+describe('note body · sectioned vs flat layout', () => {
+    // A note only gets the collapsible Content header when it also renders a peer
+    // side section (Media → Canvas → Plan). That gives every "complex" note the
+    // same Content/Media/Canvas/Plan shape without adding header chrome to plain
+    // text notes.
+    const sideItems = async () => {
+        const { createEmptyPlanner } = await import('../js/planner.js');
+        const { createEmptyNoteCanvas } = await import('../js/noteModel.js');
+        return {
+            media: { id: 'n1', content: 'text', attachments: [{ mediaId: 'm1' }] },
+            canvas: { id: 'n1', content: 'text', canvas: createEmptyNoteCanvas() },
+            plan: { id: 'n1', content: 'text', planner: createEmptyPlanner() }
+        };
+    };
+
+    it('treats media, canvas and plan as the only side sections', async () => {
+        const { noteBodyHasSideSections } = await load();
+        const side = await sideItems();
+
+        assert.equal(noteBodyHasSideSections({ id: 'n1', content: 'text', steps: steps(1) }), false,
+            'a text/checklist-only note stays flat');
+        assert.equal(noteBodyHasSideSections(side.media), true);
+        assert.equal(noteBodyHasSideSections({ id: 'n1', attachments: [{ mediaId: '' }] }), false,
+            'an attachment without a media id renders nothing, so it is not a section');
+        assert.equal(noteBodyHasSideSections(side.canvas), true);
+        assert.equal(noteBodyHasSideSections({ ...side.canvas, canvasHidden: true }), false);
+        assert.equal(noteBodyHasSideSections(side.plan), true);
+        assert.equal(noteBodyHasSideSections({ ...side.plan, plannerHidden: true }), false);
+        assert.equal(noteBodyHasSideSections(undefined), false);
+    });
+
+    it('never sections sheet/meeting templates, which have their own bodies', async () => {
+        const { noteBodyHasSideSections } = await load();
+        const side = await sideItems();
+
+        for (const noteTemplate of ['sheet', 'meeting']) {
+            assert.equal(
+                noteBodyHasSideSections({ ...side.plan, noteTemplate }),
+                false,
+                `${noteTemplate} bodies are built by their own builders`
+            );
+        }
+    });
+
+    it('sections a media-only note even though it has no planner', async () => {
+        const { buildNoteBodyHtml } = await load();
+        const side = await sideItems();
+
+        const html = buildNoteBodyHtml(side.media, { canEdit: true });
+
+        assert.ok(html.includes('data-note-content'), 'the Content header is no longer planner-gated');
+        assert.ok(html.includes('data-note-text'), 'the Text sub-section renders inside it');
+        assert.ok(html.includes('data-note-attachments'), 'and the Media section is its peer');
+    });
+
+    it('keeps the markup contract the live reconcile depends on', async () => {
+        // syncNoteContentSectionDom wraps an already-rendered flat body by parsing
+        // this string and moving the live field/checklist into the two sub-bodies.
+        // If the section stops being the fragment's first element, or a host
+        // disappears, the wrap silently no-ops and the note stays half-sectioned.
+        const { buildNoteContentSectionHtml } = await load();
+        const html = buildNoteContentSectionHtml(
+            { id: 'n1', content: 'text', steps: steps(1) },
+            { canEdit: true, richEdit: true, showContent: true, showChecklist: true }
+        ).trim();
+
+        assert.ok(
+            html.startsWith('<div class="note-body-section note-body-section--content"'),
+            'the wrapper is the first element of the fragment'
+        );
+        assert.ok(html.includes('data-note-text-body'), 'the Text host exists');
+        assert.ok(html.includes('data-note-checklist-body'), 'the Checklist host exists');
+    });
+
+    it('keeps the predicate and the rendered markup in lock-step', async () => {
+        // If these two ever disagree a note shows side sections with a headerless
+        // body again — the exact bug this rule exists to prevent.
+        const { buildNoteBodyHtml, noteBodyHasSideSections } = await load();
+        const side = await sideItems();
+        const cases = [
+            ['plain', { id: 'n1', content: 'text', steps: steps(1) }],
+            ['media', side.media],
+            ['canvas', side.canvas],
+            ['plan', side.plan],
+            ['hidden plan', { ...side.plan, plannerHidden: true }],
+            ['hidden canvas', { ...side.canvas, canvasHidden: true }]
+        ];
+
+        for (const [label, item] of cases) {
+            const html = buildNoteBodyHtml(item, { canEdit: true });
+            assert.equal(
+                html.includes('data-note-content'),
+                noteBodyHasSideSections(item),
+                `${label}: predicate and markup disagree`
+            );
+            if (!noteBodyHasSideSections(item)) {
+                assert.ok(
+                    html.includes('class="card-content-preview card-inline-edit'),
+                    `${label}: a flat body keeps its inline text field`
+                );
+            }
+        }
+    });
+});
+
 describe('note body · placeholder state', () => {
     // The "Add note…" / "Title…" hints are pure CSS (`::before` + data-placeholder)
     // and used to key off `:empty`, which a leftover <br> or &nbsp; defeats as soon
@@ -149,7 +254,8 @@ describe('note body · module boundary', () => {
             'resolveNoteBodyVisibility', 'buildNoteBodyHtml', 'buildNoteContentFieldHtml',
             'buildNoteBodyConvertButtonsHtml', 'updateConvertButtons', 'renderRichHtml',
             'canInlineEditText', 'prepareContentForEdit', 'buildNoteBodySection',
-            'bindNoteBodySections', 'bindNoteContentSubToggles', 'buildMeetingBodyHtml'
+            'bindNoteBodySections', 'bindNoteContentSubToggles', 'buildMeetingBodyHtml',
+            'noteBodyHasSideSections', 'syncNoteContentSectionDom'
         ]) {
             assert.equal(facade[name], body[name], `${name} is wrapped instead of re-exported`);
         }

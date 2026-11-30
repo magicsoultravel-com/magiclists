@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Architecture map (generated)
 
-> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-11-28T14:20:30.656Z
+> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-11-30T12:43:53.914Z
 
 ## CSS load order
 
@@ -168,7 +168,7 @@ alwaysApply: true
 | js/noteSurfaceChecklist/targeting.js | queries against the rendered step list - which rows are currently visible, whether a row is a collapsed group, and where a pointer/drop lands in the visible order | noteSurfaceChecklist.js, noteSurfaceChecklist/collapse.js, noteSurfaceChecklist/drag.js | — | — |
 | js/noteSurfaceEditing.js | note inline editing, emoji, text operations, zoom controls | noteSurface.js, noteSurfaceHtml.js, richText.js, emojiPicker.js, domEscape.js | — | — |
 | js/noteSurfaceHtml.js | note HTML facade - re-exports the card/body/shell/checklist builders from js/noteSurfaceHtml/*; NoteSurface and magicFocus.js import the whole surface from here | noteSurfaceHtml/card.js, noteSurfaceHtml/shell.js, noteSurfaceHtml/body.js, noteSurfaceHtml/checklistMarkup.js, noteSurfaceHtml/metaFooter.js, noteSurfaceHtml/quickActions.js, noteSurface.js | — | — |
-| js/noteSurfaceHtml/body.js | note body markup - the content field, checklist/sheet/meeting bodies, side sections, visibility rules and the rich-text render helpers | noteSurfaceHtml.js, noteSurfaceHtml/checklistMarkup.js, sheet.js, richText.js | — | — |
+| js/noteSurfaceHtml/body.js | note body markup - the content field, checklist/sheet/meeting bodies, side sections, visibility rules, the live content-section reconcile and the rich-text render helpers | noteSurfaceHtml.js, noteSurfaceHtml/checklistMarkup.js, noteAttachmentsUi/shared.js, mediaAttachments.js, sheet.js, richText.js | — | — |
 | js/noteSurfaceHtml/card.js | note card composition - theme, category band, the board editor card and the in-place refreshers that keep a rendered card in sync | noteSurfaceHtml.js, noteSurfaceHtml/shell.js, noteSurface.js, cardTheme.js | — | — |
 | js/noteSurfaceHtml/checklistMarkup.js | expanded checklist markup for a note body - open steps, the done section and the expand/collapse-all control | noteSurfaceHtml.js, checklistSteps.js, noteSurfaceChecklist.js | — | — |
 | js/noteSurfaceHtml/metaFooter.js | note card meta footer - created/modified dates, line count and payload size, plus the pure stat helpers behind them | noteSurfaceHtml.js, richText.js, sheet.js | — | — |

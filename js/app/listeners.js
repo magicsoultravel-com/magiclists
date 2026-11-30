@@ -682,6 +682,11 @@ export function setupCoreListeners(app) {
                     }
                 }).catch(() => {});
             }
+            // A side section can appear or leave during these saves (draw toggle,
+            // planner, media attach/detach) while the card and modal body are NOT
+            // repainted — reconcile the flat ⇄ sectioned body layout here so a note
+            // never keeps (or misses) the Content header until the next full render.
+            NoteSurface.syncNoteContentSectionDom(liveItem);
             app.updateWorkspaceCounter();
             return;
         }

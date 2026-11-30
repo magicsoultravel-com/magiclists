@@ -20,6 +20,10 @@ function nowSeconds() {
 function syncAttachmentsUi(item) {
     import('./noteAttachmentsUi.js').then(({ syncNoteAttachmentsDom }) => {
         syncNoteAttachmentsDom(item);
+        // Media is a side section: gaining the first attachment (or losing the
+        // last one) flips the note body between flat and sectioned. Runs here so
+        // it also covers the popout window, whose mutations never repaint a card.
+        NoteSurface.syncNoteContentSectionDom(item);
     }).catch(() => {});
 }
 

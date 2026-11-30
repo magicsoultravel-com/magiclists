@@ -231,3 +231,54 @@ describe('focus lifecycle · closing', () => {
         assert.equal(Lifecycle.getLiveItem(makeFocus({ activeItemId: 'n1' })), null);
     });
 });
+
+describe('focus lifecycle · opening any note', () => {
+    // MagicFocus used to require a visible planner, which hid the toggle on every
+    // plain note. A planner table is one optional pane — opening must not care.
+    const shellStubs = (focus) => {
+        focus._enterShell = async () => focus.calls.push('enterShell');
+        focus.renderHeader = () => focus.calls.push('header');
+        focus._bindEsc = () => focus.calls.push('bindEsc');
+    };
+
+    it('starts an unconfigured planner-less note in setup', async () => {
+        const focus = makeFocus();
+        shellStubs(focus);
+        focus.renderWork = () => focus.calls.push('renderWork');
+
+        await Lifecycle.open(focus, { id: 'n1', title: 'No planner here' });
+
+        assert.equal(focus.activeItemId, 'n1');
+        assert.equal(focus.showingSetup, true, 'an unconfigured note starts on the preset step');
+        assert.deepEqual(focus.calls, ['enterShell', 'theme:item', 'header', 'renderSetup', 'bindEsc', 'syncButtons']);
+    });
+
+    it('renders the work surface for a configured planner-less note', async () => {
+        const focus = makeFocus();
+        shellStubs(focus);
+        focus.renderWork = () => focus.calls.push('renderWork');
+        Lifecycle.setItemResolver(focus, () => ({
+            id: 'n1',
+            focus: { preset: 'split2-v', ratios: [0.5, 0.5], zones: { z0: ['text'], z1: [] }, zoom: {} }
+        }));
+
+        await Lifecycle.open(focus, { id: 'n1' });
+
+        assert.equal(focus.showingSetup, false);
+        assert.ok(focus.calls.includes('renderWork'), 'a configured note goes straight to the panes');
+    });
+
+    it('still ignores an item without an id or a root', async () => {
+        const focus = makeFocus();
+        shellStubs(focus);
+        await Lifecycle.open(focus, { title: 'no id' });
+        assert.equal(focus.activeItemId, null);
+        assert.deepEqual(focus.calls, []);
+
+        const rootless = makeFocus({ root: null });
+        shellStubs(rootless);
+        await Lifecycle.open(rootless, { id: 'n1' });
+        assert.equal(rootless.activeItemId, null);
+        assert.deepEqual(rootless.calls, []);
+    });
+});

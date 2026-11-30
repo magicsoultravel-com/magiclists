@@ -103,7 +103,8 @@ export function resolveItem(magicFocus) {
 
 export async function open(magicFocus, item, { forceSetup = false } = {}) {
     if (!item?.id || !magicFocus.root) return;
-    if (!(item.planner && !item.plannerHidden)) return;
+    // Any note can be focused — a planner table is one optional pane, not a
+    // precondition (planner panes render their own empty state).
 
     // Leave drawing workspace if needed
     if (magicFocus._app?.stateWorkspaceMode?.() === 'drawing' || magicFocus._app?.isDrawingMode?.()) {

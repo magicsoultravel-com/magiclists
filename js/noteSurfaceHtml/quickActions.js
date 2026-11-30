@@ -65,9 +65,12 @@ export function buildNoteQuickActionsHtml(item, {
         focusActive = !!(typeof window !== 'undefined' && window.__MagicFocusIsOpenFor?.(item?.id));
     } catch { /* ignore */ }
     const focusTitle = focusActive ? 'Exit magicFocus' : 'Open magicFocus';
-    const focusBtn = (!isPopout && plannerActive)
-        ? `<button type="button" class="card-act card-act--focus${focusActive || isFocusSurface ? ' is-active' : ''}" data-note-id="${escapeAttr(item?.id || '')}" title="${escapeAttr(focusTitle)}" aria-label="${escapeAttr(focusTitle)}" aria-pressed="${focusActive || isFocusSurface ? 'true' : 'false'}">${CARD_ICONS.focus}</button>`
-        : '';
+    // MagicFocus works on any note — plenty of them have no planner table, and
+    // the pane renderers already fall back to empty "No planner table" states.
+    // Popout windows own the note instead, so they get no focus button.
+    const focusBtn = isPopout
+        ? ''
+        : `<button type="button" class="card-act card-act--focus${focusActive || isFocusSurface ? ' is-active' : ''}" data-note-id="${escapeAttr(item?.id || '')}" title="${escapeAttr(focusTitle)}" aria-label="${escapeAttr(focusTitle)}" aria-pressed="${focusActive || isFocusSurface ? 'true' : 'false'}">${CARD_ICONS.focus}</button>`;
     // Board/modal: while a popout owns the note, offer a recall action that
     // returns it to the board (closes the popout after saving).
     const popinTitle = 'Pop in (return note to board)';
@@ -100,8 +103,9 @@ export function buildNoteQuickActionsHtml(item, {
         ? `Attach media (${attachCount})`
         : 'Attach media';
     const attachBtn = `<button type="button" class="card-act card-act--attach${attachCount ? ' is-active' : ''}" title="${escapeAttr(attachTitle)}" aria-label="${escapeAttr(attachTitle)}" aria-pressed="${attachCount ? 'true' : 'false'}">${CARD_ICONS.attach}</button>`;
-    // Board: popout, draw, planner, [focus], cal, popin (popped only), emoji, copy, note-package, [pin], color, attach, hide, edit, [drag], toggle
+    // Board: popout, draw, planner, focus, cal, popin (popped only), emoji, copy, note-package, [pin], color, attach, hide, edit, [drag], toggle
     // Popout: cal, close (pop in), emoji, copy, note-package, color, attach, window-size
+    // 12 = every non-focus board button; focus/pin/drag/popin/archive add themselves below.
     let actionCount = isPopout ? 7 : 12;
     if (!isModal && !isPopout && showDragIcon) actionCount += 1;
     if (!isPopout && poppedOut) actionCount += 1; // popin

@@ -22,6 +22,8 @@ export {
     buildNoteBodySection,
     bindNoteBodySections,
     bindNoteContentSubToggles,
+    noteBodyHasSideSections,
+    syncNoteContentSectionDom,
     buildMeetingBodyHtml
 } from './noteSurfaceHtml/body.js';
 

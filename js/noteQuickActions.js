@@ -357,6 +357,9 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
             // Rebuild Canvas section independently (was nested under Media before).
             import('./noteAttachmentsUi.js').then(({ syncNoteCanvasDom }) => {
                 syncNoteCanvasDom(item);
+                // Canvas appearing/disappearing can add or drop the note's last
+                // side section — keep the Content wrapper in step without a repaint.
+                NoteSurface.syncNoteContentSectionDom(item);
             }).catch(() => {});
         }, { commit: boardCommit || modalCommit });
     }
@@ -379,15 +382,11 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
             plannerBtn.setAttribute('aria-label', nextHidden ? 'Show planner' : 'Hide planner');
             import('./plannerUi.js').then(({ syncNotePlannerDom }) => {
                 syncNotePlannerDom(item);
+                // Plan is a peer section: its first appearance/last removal flips
+                // the body between flat and sectioned. Focus stays open either way
+                // (it is no longer planner-gated).
+                NoteSurface.syncNoteContentSectionDom(item);
             }).catch(() => {});
-            // Focus button appears only when planner is visible — refresh card actions if needed
-            if (nextHidden) {
-                import('./magicFocus.js').then(({ MagicFocus }) => {
-                    if (MagicFocus.isOpen() && MagicFocus.getActiveItemId() === item.id) {
-                        MagicFocus.close();
-                    }
-                }).catch(() => {});
-            }
         }, { commit: boardCommit || modalCommit });
     }
 

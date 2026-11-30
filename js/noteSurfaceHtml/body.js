@@ -1,4 +1,4 @@
-/** @module {"owns":"note body markup - the content field, checklist/sheet/meeting bodies, side sections, visibility rules and the rich-text render helpers", "related":["noteSurfaceHtml.js","noteSurfaceHtml/checklistMarkup.js","sheet.js","richText.js"]} */
+/** @module {"owns":"note body markup - the content field, checklist/sheet/meeting bodies, side sections, visibility rules, the live content-section reconcile and the rich-text render helpers", "related":["noteSurfaceHtml.js","noteSurfaceHtml/checklistMarkup.js","noteAttachmentsUi/shared.js","mediaAttachments.js","sheet.js","richText.js"]} */
 import { FORMAT_ICONS } from '../icons.js';
 import { stripRichText, hasRichMarkup, sanitizeRichHtml } from '../richText.js';
 import {
@@ -11,6 +11,8 @@ import { contentHasConvertibleText, stepsHaveConvertibleText } from '../noteBody
 import { escapeHTML } from '../domEscape.js';
 import { mutateItem } from '../noteSurfaceMutations.js';
 import { buildNoteAttachmentsSectionHtml, buildNoteCanvasSectionHtml } from '../noteAttachmentsUi.js';
+import { bodyCanEdit, noteBodiesForItem } from '../noteAttachmentsUi/shared.js';
+import { attachmentCount } from '../mediaAttachments.js';
 import { buildNotePlannerSectionHtml } from '../plannerUi.js';
 import { renderFocusSpawnTrayHtml, renderFocusSpawnSubTrayHtml } from '../noteFocusSpawn.js';
 import { buildExpandedChecklistHtml } from './checklistMarkup.js';
@@ -73,6 +75,29 @@ export function appendNoteSideSections(item, html, { canEdit = false } = {}) {
     return out;
 }
 
+/**
+ * True when the note renders at least one peer side section (Media → Canvas → Plan).
+ *
+ * This is the single "is this note complex enough to be sectioned" predicate: a
+ * note only gets the collapsible Content wrapper once it has a side section to
+ * sit next to. Simple notes keep their flat body, and notes that lose their last
+ * side section fall back to flat instead of leaving an orphaned Content header.
+ *
+ * Must stay in lock-step with the builders in `appendNoteSideSections` — the
+ * predicate claims "a section will render", so it repeats their early-outs
+ * instead of guessing (see the anti-drift test in test/noteSurfaceBody.test.js).
+ *
+ * @param {object} [item]
+ * @returns {boolean}
+ */
+export function noteBodyHasSideSections(item) {
+    if (resolveNoteTemplate(item) !== 'default') return false;
+    if (attachmentCount(item) > 0) return true;
+    if (item?.canvas && !item?.canvasHidden) return true;
+    if (item?.planner && !item?.plannerHidden) return true;
+    return false;
+}
+
 export function buildNoteBodyHtml(item, {
     canEdit = false,
     inModalEditor = false,
@@ -93,9 +118,11 @@ export function buildNoteBodyHtml(item, {
 
     let html = '';
     const { showContent, showChecklist } = resolveNoteBodyVisibility(item, { canEdit, inModalEditor, showTextShortcut });
-    const plannerActive = !!(item?.planner && !item?.plannerHidden);
+    // Sectioned body ⇔ the note has a peer side section to align with. Notes
+    // that are only text/checklist keep the flat body (no header chrome).
+    const sectioned = noteBodyHasSideSections(item) && (showContent || showChecklist);
 
-    if (plannerActive && (showContent || showChecklist)) {
+    if (sectioned) {
         html += buildNoteContentSectionHtml(item, {
             canEdit,
             richEdit,
@@ -221,13 +248,19 @@ export function buildNoteBodySection(title, innerHtml) {
  * Bind outer note-body section collapse toggles.
  * Content ([data-note-content]) persists via item.contentCollapsed.
  * Plan/Media/Canvas are owned by their own binders; meeting/sheet headers stay DOM-only.
+ *
+ * Bound per header (not per root) so `syncNoteContentSectionDom` can call this
+ * again after wrapping a flat body and only the brand-new Content header gets a
+ * listener — re-binding a root must never double-toggle existing sections.
+ *
  * @param {HTMLElement} root
  * @param {object} [item]
  */
 export function bindNoteBodySections(root, item) {
-    if (!root || root.dataset.noteSectionsBound === '1') return;
-    root.dataset.noteSectionsBound = '1';
+    if (!root) return;
     root.querySelectorAll('.note-body-section .note-section-header').forEach((header) => {
+        if (header.dataset.sectionsBound === '1') return;
+        header.dataset.sectionsBound = '1';
         // Media/canvas section collapse is owned by noteAttachmentsUi.bindMediaSectionToggle
         // so expand can re-paint the canvas preview. Planner owns its own toggle too.
         if (header.closest('[data-note-attachments], [data-note-planner], [data-note-canvas]')) return;
@@ -308,6 +341,84 @@ export function bindNoteContentSubToggles(root, item) {
             body?.classList.toggle('is-collapsed', nextCollapsed);
             if (block) block.dataset.checklistCollapsed = nextCollapsed ? '1' : '0';
         }
+    });
+}
+
+/** Flat-body landmark: the text field rendered directly in the body. */
+function flatContentField(body) {
+    return body.querySelector(':scope > .card-content-preview');
+}
+
+/** Flat-body landmark: the checklist rendered directly in the body. */
+function flatChecklist(body) {
+    return body.querySelector(':scope > .expanded-checklist');
+}
+
+/**
+ * Wrap an already-rendered flat body in the Content section, in place.
+ *
+ * The live field/checklist nodes are *moved* into the new sub-bodies rather than
+ * re-rendered: inline-edit caret, selection, scroll position and object-URL
+ * backed checklist rows all survive the wrap.
+ */
+function wrapNoteContentSection(body, item) {
+    const contentField = flatContentField(body);
+    const checklist = flatChecklist(body);
+    if (!contentField && !checklist) return;
+    const anchor = contentField || checklist;
+    const template = body.ownerDocument.createElement('template');
+    template.innerHTML = buildNoteContentSectionHtml(item, {
+        canEdit: bodyCanEdit(body),
+        richEdit: true,
+        showContent: !!contentField,
+        showChecklist: !!checklist
+    });
+    const section = template.content.firstElementChild;
+    if (!section) return;
+    anchor.parentNode.insertBefore(section, anchor);
+    const textBody = section.querySelector('[data-note-text-body]');
+    if (textBody && contentField) textBody.replaceChildren(contentField);
+    const checklistBody = section.querySelector('[data-note-checklist-body]');
+    if (checklistBody && checklist) checklistBody.replaceChildren(checklist);
+    // The body was already bound at render time, so only the fresh Content
+    // header (and its Text/Checklist sub toggles) still need listeners.
+    bindNoteBodySections(body, item);
+    bindNoteContentSubToggles(body, item);
+}
+
+/** Undo `wrapNoteContentSection`: move the live nodes back out and drop the wrapper. */
+function unwrapNoteContentSection(body) {
+    const section = body.querySelector(':scope > [data-note-content]');
+    if (!section) return;
+    const contentField = section.querySelector('[data-note-text-body] > .card-content-preview');
+    const checklist = section.querySelector('[data-note-checklist-body] > .expanded-checklist');
+    if (contentField) section.parentNode.insertBefore(contentField, section);
+    if (checklist) section.parentNode.insertBefore(checklist, section);
+    section.remove();
+}
+
+/**
+ * Reconcile the flat ⇄ sectioned body layout after a side section appeared or
+ * disappeared without a re-render.
+ *
+ * Planner/draw toggles and media attach/detach save with `skipRerender`, and the
+ * modal body is never re-rendered by board updates — so without this a note could
+ * show Media/Plan headers above a headerless body (or keep a Content header after
+ * its last side section was removed) until the next full repaint.
+ *
+ * @param {object} item - live note object from AppState
+ */
+export function syncNoteContentSectionDom(item) {
+    if (!item?.id) return;
+    // Sheet/meeting bodies have their own section shapes; the rule does not apply.
+    if (resolveNoteTemplate(item) !== 'default') return;
+    const sectioned = noteBodyHasSideSections(item);
+    noteBodiesForItem(item.id).forEach((body) => {
+        // Focus panes own their own body markup and are rebuilt by their renderers.
+        if (body.closest?.('.magic-focus__pane-body')) return;
+        const hasSection = !!body.querySelector(':scope > [data-note-content]');
+        if (sectioned && !hasSection) wrapNoteContentSection(body, item);
+        else if (!sectioned && hasSection) unwrapNoteContentSection(body);
     });
 }
 
