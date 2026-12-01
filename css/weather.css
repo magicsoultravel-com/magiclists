@@ -31,6 +31,28 @@
     color: var(--text-main);
 }
 
+/* Refresh + external-link chips are header chrome: hidden until the Weather
+   header row is hovered (or focused), so the expanded header stays clean.
+   A refresh in flight is state worth showing without hover. */
+[data-weather-refresh],
+[data-weather-extlink] {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.sidebar-module > .collapsable-header:hover [data-weather-refresh],
+.sidebar-module > .collapsable-header:hover [data-weather-extlink],
+[data-weather-refresh]:focus-visible,
+[data-weather-extlink]:focus-visible,
+[data-weather-refresh].is-loading {
+    opacity: 0.8;
+}
+
+.sidebar-module > .collapsable-header:hover [data-weather-refresh]:hover,
+.sidebar-module > .collapsable-header:hover [data-weather-extlink]:hover {
+    opacity: 1;
+}
+
 [data-weather-refresh].is-loading svg {
     animation: sidebar-weather-spin 0.85s linear infinite;
 }

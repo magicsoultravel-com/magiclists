@@ -78,13 +78,14 @@
     display: block;
 }
 
-.sidebar-module:hover .sidebar-links__manage,
-.sidebar-module:hover .sidebar-links__view-toggle {
+/* Header-row reveal, same affordance as the popout/dock chips. */
+.sidebar-module > .collapsable-header:hover .sidebar-links__manage,
+.sidebar-module > .collapsable-header:hover .sidebar-links__view-toggle {
     opacity: 0.8;
 }
 
-.sidebar-module:hover .sidebar-links__manage:hover,
-.sidebar-module:hover .sidebar-links__view-toggle:hover,
+.sidebar-module > .collapsable-header:hover .sidebar-links__manage:hover,
+.sidebar-module > .collapsable-header:hover .sidebar-links__view-toggle:hover,
 .sidebar-links__manage:focus-visible,
 .sidebar-links__view-toggle:focus-visible {
     opacity: 1;

@@ -122,26 +122,15 @@ body.is-editor-modal-open .side-panel {
     flex-shrink: 0;
 }
 
-.sidebar-reattach-all {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.12rem;
-    border: none;
-    background: transparent;
-    border-radius: 3px;
-    line-height: 0;
-    color: var(--text-muted);
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    cursor: pointer;
-}
-
-/* Detach/attach control. Hidden until the brand row is hovered (same
-   affordance as reattach-all) but always visible while detached so the
-   floating panel advertises how to get back. */
-.sidebar-detach-toggle {
+/* Brand-row tray controls (reattach-all, detach/attach, collapse-all,
+   reset-size, collapse-sidebar). They share one chrome and all start
+   invisible: the reveal is scoped to the brand/title row, matching the
+   header-row hover used by the module popout/dock chips. */
+.sidebar-reattach-all,
+.sidebar-detach-toggle,
+.sidebar-collapse-all,
+.sidebar-reset-size,
+.sidebar-collapse {
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
@@ -157,27 +146,39 @@ body.is-editor-modal-open .side-panel {
     cursor: pointer;
 }
 
-.control-bar-brand.is-in-sidebar:hover .sidebar-detach-toggle,
-.sidebar-detach-toggle:focus-visible,
-.side-panel.is-detached:hover .sidebar-detach-toggle,
-.side-panel:hover .sidebar-detach-toggle {
-    opacity: 0.8;
-}
-
-.sidebar-detach-toggle:hover,
-.control-bar-brand.is-in-sidebar:hover .sidebar-detach-toggle:hover,
-.side-panel.is-detached:hover .sidebar-detach-toggle:hover,
-.side-panel:hover .sidebar-detach-toggle:hover {
-    opacity: 1;
-    background: var(--bg-hover);
-}
-
+/* Reveal on brand/title-row hover only — moving the pointer over module
+   content must not flash the tray. */
 .control-bar-brand.is-in-sidebar:hover .sidebar-reattach-all:not(:disabled),
-.sidebar-reattach-all:focus-visible:not(:disabled) {
+.control-bar-brand.is-in-sidebar:hover .sidebar-detach-toggle,
+.control-bar-brand.is-in-sidebar:hover .sidebar-collapse-all,
+.control-bar-brand.is-in-sidebar:hover .sidebar-reset-size,
+.control-bar-brand.is-in-sidebar:hover .sidebar-collapse,
+.sidebar-reattach-all:focus-visible:not(:disabled),
+.sidebar-detach-toggle:focus-visible,
+.sidebar-collapse-all:focus-visible,
+.sidebar-reset-size:focus-visible,
+.sidebar-collapse:focus-visible {
     opacity: 0.8;
 }
 
-.control-bar-brand.is-in-sidebar:hover .sidebar-reattach-all:hover:not(:disabled) {
+/* Active-state exceptions stay visible without hover: reattach-all while
+   something is floating, and the attach toggle while the panel is detached. */
+.sidebar-reattach-all:not(:disabled),
+.sidebar-detach-toggle[aria-pressed="true"] {
+    opacity: 0.8;
+}
+
+/* Hovered/focused control wins the opacity race. */
+.sidebar-brand-actions .sidebar-reattach-all:hover:not(:disabled),
+.sidebar-brand-actions .sidebar-detach-toggle:hover,
+.sidebar-brand-actions .sidebar-collapse-all:hover,
+.sidebar-brand-actions .sidebar-reset-size:hover,
+.sidebar-brand-actions .sidebar-collapse:hover,
+.sidebar-reattach-all:focus-visible:not(:disabled),
+.sidebar-detach-toggle:focus-visible,
+.sidebar-collapse-all:focus-visible,
+.sidebar-reset-size:focus-visible,
+.sidebar-collapse:focus-visible {
     opacity: 1;
     background: var(--bg-hover);
 }
@@ -186,51 +187,9 @@ body.is-editor-modal-open .side-panel {
     cursor: default;
 }
 
-/* Collapse-all and reset-size tray controls (hover-revealed, like detach). */
-.sidebar-collapse-all,
-.sidebar-reset-size {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.12rem;
-    border: none;
-    background: transparent;
-    border-radius: 3px;
-    line-height: 0;
-    color: var(--text-muted);
-    opacity: 0;
-    transition: opacity 0.15s ease, background 0.15s ease;
-    cursor: pointer;
-}
-
 /* Collapse-all is detached-mode only. */
 .side-panel:not(.is-detached) .sidebar-collapse-all {
     display: none;
-}
-
-.control-bar-brand.is-in-sidebar:hover .sidebar-collapse-all,
-.sidebar-collapse-all:focus-visible,
-.side-panel:hover .sidebar-collapse-all {
-    opacity: 0.8;
-}
-.sidebar-collapse-all:hover,
-.control-bar-brand.is-in-sidebar:hover .sidebar-collapse-all:hover,
-.side-panel:hover .sidebar-collapse-all:hover {
-    opacity: 1;
-    background: var(--bg-hover);
-}
-
-.control-bar-brand.is-in-sidebar:hover .sidebar-reset-size,
-.sidebar-reset-size:focus-visible,
-.side-panel:hover .sidebar-reset-size {
-    opacity: 0.8;
-}
-.sidebar-reset-size:hover,
-.control-bar-brand.is-in-sidebar:hover .sidebar-reset-size:hover,
-.side-panel:hover .sidebar-reset-size:hover {
-    opacity: 1;
-    background: var(--bg-hover);
 }
 
 /* Compact single-row strip mode (floating sidebar). */
@@ -258,35 +217,6 @@ body.is-editor-modal-open .side-panel {
 /* Collapse-sidebar tray control is detached-mode only. */
 .side-panel:not(.is-detached) .sidebar-collapse {
     display: none !important;
-}
-
-/* Collapse-sidebar tray control (hover-revealed). */
-.sidebar-collapse {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.12rem;
-    border: none;
-    background: transparent;
-    border-radius: 3px;
-    line-height: 0;
-    color: var(--text-muted);
-    opacity: 0;
-    transition: opacity 0.15s ease, background 0.15s ease;
-    cursor: pointer;
-}
-
-.control-bar-brand.is-in-sidebar:hover .sidebar-collapse,
-.sidebar-collapse:focus-visible,
-.side-panel:hover .sidebar-collapse {
-    opacity: 0.8;
-}
-.sidebar-collapse:hover,
-.control-bar-brand.is-in-sidebar:hover .sidebar-collapse:hover,
-.side-panel:hover .sidebar-collapse:hover {
-    opacity: 1;
-    background: var(--bg-hover);
 }
 
 .control-bar-brand.is-in-sidebar {
@@ -388,15 +318,17 @@ body.is-editor-modal-open .side-panel {
     transition: opacity 0.15s ease;
 }
 
-.sidebar-module:hover .sidebar-module__popout,
-.sidebar-module:hover .sidebar-module__popin,
-.sidebar-module:hover .sidebar-module__dock {
+/* Reveal the chrome from the section header/title row only — hovering the
+   module body must not surface popout/dock. Same affordance as the chevron. */
+.sidebar-module > .collapsable-header:hover .sidebar-module__popout,
+.sidebar-module > .collapsable-header:hover .sidebar-module__popin,
+.sidebar-module > .collapsable-header:hover .sidebar-module__dock {
     opacity: 0.8;
 }
 
-.sidebar-module:hover .sidebar-module__popout:hover,
-.sidebar-module:hover .sidebar-module__popin:hover,
-.sidebar-module:hover .sidebar-module__dock:hover {
+.sidebar-module > .collapsable-header:hover .sidebar-module__popout:hover,
+.sidebar-module > .collapsable-header:hover .sidebar-module__popin:hover,
+.sidebar-module > .collapsable-header:hover .sidebar-module__dock:hover {
     opacity: 1;
 }
 
