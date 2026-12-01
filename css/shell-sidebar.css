@@ -123,37 +123,49 @@ body.is-editor-modal-open .side-panel {
 }
 
 /* Brand-row tray controls (reattach-all, detach/attach, collapse-all,
-   reset-size, collapse-sidebar). They share one chrome and all start
-   invisible: the reveal is scoped to the brand/title row, matching the
-   header-row hover used by the module popout/dock chips. */
-.sidebar-reattach-all,
-.sidebar-detach-toggle,
-.sidebar-collapse-all,
-.sidebar-reset-size,
-.sidebar-collapse {
+   reset-size, collapse-sidebar). One invisible chrome, one reveal: brand/title
+   row hover plus :focus-visible, matching the header-row hover used by the
+   module popout/dock chips. No control has a state-based reveal — reattach-all
+   and attach/detach wait for the same hover as their neighbours, so the row
+   never paints a lone icon.
+
+   The `.sidebar-brand-actions` prefix is load-order insurance: cards.css
+   declares `.card-act` (shared chrome-chip metrics, same one-class
+   specificity) *after* this file, so an un-prefixed rule would lose its box
+   and its `transition` — the card-act buttons would snap in while the plain
+   detach toggle faded in. Two classes keep all five identical in size, radius
+   and timing. */
+.sidebar-brand-actions .sidebar-reattach-all,
+.sidebar-brand-actions .sidebar-detach-toggle,
+.sidebar-brand-actions .sidebar-collapse-all,
+.sidebar-brand-actions .sidebar-reset-size,
+.sidebar-brand-actions .sidebar-collapse {
+    box-sizing: border-box;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.12rem;
+    width: 16px;
+    height: 16px;
+    padding: 0;
     border: none;
+    border-radius: 2px;
     background: transparent;
-    border-radius: 3px;
     line-height: 0;
     color: var(--text-muted);
     opacity: 0;
-    transition: opacity 0.15s ease, background 0.15s ease;
+    transition: opacity 0.15s ease, background 0.12s ease, color 0.12s ease;
     cursor: pointer;
 }
 
 /* Reveal on brand/title-row hover only — moving the pointer over module
-   content must not flash the tray. */
-.control-bar-brand.is-in-sidebar:hover .sidebar-reattach-all:not(:disabled),
+   content must not flash the tray. Focus-visible covers keyboard users. */
+.control-bar-brand.is-in-sidebar:hover .sidebar-reattach-all,
 .control-bar-brand.is-in-sidebar:hover .sidebar-detach-toggle,
 .control-bar-brand.is-in-sidebar:hover .sidebar-collapse-all,
 .control-bar-brand.is-in-sidebar:hover .sidebar-reset-size,
 .control-bar-brand.is-in-sidebar:hover .sidebar-collapse,
-.sidebar-reattach-all:focus-visible:not(:disabled),
+.sidebar-reattach-all:focus-visible,
 .sidebar-detach-toggle:focus-visible,
 .sidebar-collapse-all:focus-visible,
 .sidebar-reset-size:focus-visible,
@@ -161,20 +173,13 @@ body.is-editor-modal-open .side-panel {
     opacity: 0.8;
 }
 
-/* Active-state exceptions stay visible without hover: reattach-all while
-   something is floating, and the attach toggle while the panel is detached. */
-.sidebar-reattach-all:not(:disabled),
-.sidebar-detach-toggle[aria-pressed="true"] {
-    opacity: 0.8;
-}
-
 /* Hovered/focused control wins the opacity race. */
-.sidebar-brand-actions .sidebar-reattach-all:hover:not(:disabled),
+.sidebar-brand-actions .sidebar-reattach-all:hover,
 .sidebar-brand-actions .sidebar-detach-toggle:hover,
 .sidebar-brand-actions .sidebar-collapse-all:hover,
 .sidebar-brand-actions .sidebar-reset-size:hover,
 .sidebar-brand-actions .sidebar-collapse:hover,
-.sidebar-reattach-all:focus-visible:not(:disabled),
+.sidebar-reattach-all:focus-visible,
 .sidebar-detach-toggle:focus-visible,
 .sidebar-collapse-all:focus-visible,
 .sidebar-reset-size:focus-visible,
@@ -310,9 +315,16 @@ body.is-editor-modal-open .side-panel {
     gap: 0.15rem;
 }
 
-.sidebar-module__popout,
-.sidebar-module__popin,
-.sidebar-module__dock {
+/* Chip box metrics come from `.card-act` (16x16, radius 2) — the same metrics
+   the brand-row tray now pins explicitly, so both header rows look and fade
+   alike. The `transition` is declared with two classes on purpose: cards.css
+   loads after this file, so a one-class base rule would lose the transition to
+   `.card-act` and the chips would snap while the tray faded. Two classes also
+   keep the reveal (`…header:hover …`, three) and the focus/active/placeholder
+   overrides (two, later in this file) on top. */
+.sidebar-module .sidebar-module__popout,
+.sidebar-module .sidebar-module__popin,
+.sidebar-module .sidebar-module__dock {
     flex-shrink: 0;
     opacity: 0;
     transition: opacity 0.15s ease;

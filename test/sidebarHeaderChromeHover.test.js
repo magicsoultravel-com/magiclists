@@ -18,12 +18,24 @@ const links = read('css/sidebar-links.css');
 const weather = read('css/weather.css');
 
 describe('hero tray reveals on the brand row only', () => {
-    it('shares one invisible base rule for every tray control', () => {
+    it('shares one invisible, group-scoped base rule for every tray control', () => {
+        // The `.sidebar-brand-actions` prefix is load-order insurance: cards.css
+        // is linked after this file and `.card-act` (one class) declares
+        // width/height plus a color/background-only transition, which would
+        // otherwise win and make the card-act buttons snap in at a different box
+        // than the plain detach toggle.
         const base = shell.match(
-            /\.sidebar-reattach-all,\s*\.sidebar-detach-toggle,\s*\.sidebar-collapse-all,\s*\.sidebar-reset-size,\s*\.sidebar-collapse\s*\{[^}]+\}/
+            /\.sidebar-brand-actions \.sidebar-reattach-all,\s*\.sidebar-brand-actions \.sidebar-detach-toggle,\s*\.sidebar-brand-actions \.sidebar-collapse-all,\s*\.sidebar-brand-actions \.sidebar-reset-size,\s*\.sidebar-brand-actions \.sidebar-collapse\s*\{[^}]+\}/
         );
-        assert.ok(base, 'expected the consolidated tray base rule');
-        assert.match(base[0], /opacity:\s*0;/);
+        assert.ok(base, 'expected the consolidated, group-scoped tray base rule');
+        const body = base[0];
+        assert.match(body, /opacity:\s*0;/);
+        assert.match(body, /transition:\s*opacity/);
+        // One identical box for all five (same metrics as the .card-act chips).
+        assert.match(body, /width:\s*16px;/);
+        assert.match(body, /height:\s*16px;/);
+        assert.match(body, /padding:\s*0;/);
+        assert.match(body, /border-radius:\s*2px;/);
     });
 
     it('no longer reveals the tray from anywhere in the side panel', () => {
@@ -53,15 +65,18 @@ describe('hero tray reveals on the brand row only', () => {
         assert.match(shell, /\.sidebar-collapse-all:focus-visible/);
         assert.match(shell, /\.sidebar-reset-size:focus-visible/);
         assert.match(shell, /\.sidebar-detach-toggle:focus-visible/);
-        assert.match(shell, /\.sidebar-reattach-all:focus-visible:not\(:disabled\)/);
+        assert.match(shell, /\.sidebar-reattach-all:focus-visible/);
     });
 
-    it('keeps active state visible without hover', () => {
-        const active = shell.match(
-            /\.sidebar-reattach-all:not\(:disabled\),\s*\.sidebar-detach-toggle\[aria-pressed="true"\]\s*\{[^}]+\}/
-        );
-        assert.ok(active, 'expected the active-state exception block');
-        assert.match(active[0], /opacity:\s*0\.8;/);
+    it('has no state-based always-visible exception', () => {
+        // Reattach-all and attach/detach used to be painted whenever something
+        // was floating (`:not(:disabled)` / `[aria-pressed="true"]`), so the tray
+        // showed a lone icon without hover. They now follow the same
+        // hover/focus model as collapse-all, reset-size and collapse.
+        assert.doesNotMatch(shell, /^\s*\.sidebar-reattach-all:not\(:disabled\),/m);
+        assert.doesNotMatch(shell, /^\s*\.sidebar-detach-toggle\[aria-pressed="true"\]\s*\{/m);
+        // The disabled marker itself stays: it is behavioral, not a reveal.
+        assert.match(shell, /\.sidebar-reattach-all:disabled\s*\{/);
     });
 });
 
@@ -87,6 +102,19 @@ describe('module chrome reveals on the header row only', () => {
                 `missing header-row reveal for .sidebar-module__${suffix}`
             );
         }
+    });
+
+    it('fades the chips from a cascade-safe base rule', () => {
+        // cards.css loads after this file, so a one-class `.sidebar-module__popout`
+        // base rule loses its `transition` to `.card-act` and the chips snap while
+        // the brand-row tray fades. Keep both rows on one 150ms fade — and keep the
+        // base at two classes so the three-class header-hover reveal still wins.
+        const base = shell.match(
+            /\.sidebar-module \.sidebar-module__popout,\s*\.sidebar-module \.sidebar-module__popin,\s*\.sidebar-module \.sidebar-module__dock\s*\{[^}]+\}/
+        );
+        assert.ok(base, 'expected the two-class chip base rule');
+        assert.match(base[0], /opacity:\s*0;/);
+        assert.match(base[0], /transition:\s*opacity 0\.15s ease;/);
     });
 
     it('keeps focus-visible and popout-placeholder exceptions', () => {
