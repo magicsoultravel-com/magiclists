@@ -2,6 +2,7 @@ import { DesktopBackground } from './desktopBackground.js';
 import { ChromeBackground } from './chromeBackground.js';
 import { syncClockStyleForTheme } from './clockStyle.js';
 import { applyThemeSkin } from './themeSkins.js';
+import { applyStoredSurfaces, applyThemeSurfacePreset } from './themeSurfaces.js';
 import { broadcastStateChange } from './sync.js';
 
 /* Single source of truth: consolidated theme tokens key */
@@ -536,6 +537,9 @@ export function applyAppTheme(themeId, { silent = false } = {}) {
 
     root.dataset.appTheme = theme.id;
     applyThemeSkin(theme.special ? theme.id : null);
+    // Surfaces follow the theme's own material again on every theme switch — the
+    // palette reset above and the material reset belong together.
+    applyThemeSurfacePreset(theme.id);
 
     const desktop = theme.tokens['--desktop-bg'];
     const chrome = theme.tokens['--chrome-bg'];
@@ -626,6 +630,8 @@ export const AppTheme = {
         const root = document.documentElement;
         root.dataset.appTheme = this.currentId;
         applyThemeSkin(matchingTheme?.special ? matchingTheme.id : null);
+        // Boot must honour whatever the user picked — never reset it here.
+        applyStoredSurfaces();
         // Apply desktop/chrome backgrounds
         const desktop = userTheme['--desktop-bg'];
         const chrome = userTheme['--chrome-bg'];

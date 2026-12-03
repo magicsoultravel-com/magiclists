@@ -18,6 +18,8 @@ const CUSTOMIZATION_KEYS = [
     'matrix_note_font',
     'matrix_note_font_scale',
     'matrix_display_options',
+    /* Desktop / note / cabinet surface materials */
+    'matrix_theme_surfaces',
     'matrix_tile_small_footprint',
     'matrix_grid_fineness',
     'matrix_grid_fineness_migrated',

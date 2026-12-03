@@ -11,10 +11,14 @@ import { flushDesktopAutoSave } from '../noteSurfaceMutations.js';
 import { buildExpandedChecklistHtml } from './checklistMarkup.js';
 import { resolveNoteBodyVisibility } from './body.js';
 import { buildNoteEditorShell } from './shell.js';
+import { getSurfaceMaterial, normalizeCardSurface } from '../themeSurfaces.js';
 
 /**
  * Applies card background/theme styling.
  * Sets non-left border colors only so the category band (left) stays CSS-owned.
+ * A note may also pin its own surface material (`item.cardSurface`); the
+ * attribute is read by the material rules in themes.css, which is why the value
+ * lives on the card element and not in a class list.
  * @param {HTMLElement} card - The card element
  * @param {Object} item - The note item
  */
@@ -24,10 +28,40 @@ export function applyItemCardTheme(card, item) {
     card.style.borderTopColor = edge;
     card.style.borderRightColor = edge;
     card.style.borderBottomColor = edge;
+    applyItemCardSurface(card, item);
     // Apply custom background to the editor-note-shell for consistent styling
     const shell = card.querySelector('.editor-note-shell');
     if (shell) {
         applyCardTheme(shell, color, { paintBackground: true });
+    }
+}
+
+/**
+ * Paint (or clear) the per-note surface override.
+ *
+ * An override must be able to *drop* the app-wide material too, so an override
+ * without its own text tokens resets `--card-surface-fg` to `initial` instead of
+ * letting the global material's tokens leak into this one note.
+ * @param {HTMLElement} card - The card element
+ * @param {Object} item - The note item
+ */
+export function applyItemCardSurface(card, item) {
+    if (!card) return;
+    const surface = normalizeCardSurface(item?.cardSurface);
+    if (!surface) {
+        delete card.dataset.cardSurface;
+        card.style.removeProperty('--card-surface-fg');
+        card.style.removeProperty('--card-surface-muted');
+        return;
+    }
+    card.dataset.cardSurface = surface;
+    const material = getSurfaceMaterial(surface);
+    if (material?.fg) {
+        card.style.setProperty('--card-surface-fg', material.fg);
+        card.style.setProperty('--card-surface-muted', material.muted || material.fg);
+    } else {
+        card.style.setProperty('--card-surface-fg', 'initial');
+        card.style.setProperty('--card-surface-muted', 'initial');
     }
 }
 

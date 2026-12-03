@@ -19,9 +19,9 @@ describe('note quick actions · board surface', () => {
     it('renders the full board toolbar with a toggle, not a close button', async () => {
         const html = await board({ id: 'n1' });
 
-        assert.match(html, /class="card-actions" data-action-count="13" data-surface="board"/);
+        assert.match(html, /class="card-actions" data-action-count="14" data-surface="board"/);
         for (const cls of ['popout', 'draw', 'planner', 'focus', 'cal', 'emoji', 'copy',
-            'note-package', 'pin', 'color', 'attach', 'hide', 'edit', 'toggle']) {
+            'note-package', 'pin', 'color', 'surface', 'attach', 'hide', 'edit', 'toggle']) {
             assert.ok(has(html, cls), `board toolbar is missing ${cls}`);
         }
         assert.match(html, /class="card-act card-act--toggle" title="Expand note"/);
@@ -54,11 +54,28 @@ describe('note quick actions · board surface', () => {
     it('adds a drag handle only when the card is draggable and unpinned', async () => {
         const draggable = await board({}, { showDrag: true });
         assert.ok(has(draggable, 'drag'));
-        assert.match(draggable, /data-action-count="14"/);
+        assert.match(draggable, /data-action-count="15"/);
 
         const pinned = await board({}, { showDrag: true, pinned: true });
         assert.equal(has(pinned, 'drag'), false, 'a pinned card cannot be dragged');
         assert.match(pinned, /card-act--pin is-active" title="Unpin position \(locks drag\)" aria-label="Unpin position \(locks drag\)" aria-pressed="true"/);
+    });
+
+    it('reports the surface material pinned on the note', async () => {
+        // No override: the button carries an empty value and the plain title.
+        const plain = await board({ id: 'n1' });
+        assert.match(plain, /class="card-act card-act--surface" data-note-id="n1" data-card-surface="" title="Background material"/);
+
+        const wood = await board({ id: 'n1', cardSurface: 'wood' });
+        assert.match(wood, /class="card-act card-act--surface is-active" data-note-id="n1" data-card-surface="wood" title="Background material: Wooden desk"/);
+
+        // "none" is an explicit opt-out, not "inherit".
+        const none = await board({ id: 'n1', cardSurface: 'none' });
+        assert.match(none, /card-act--surface is-active" data-note-id="n1" data-card-surface="none"/);
+
+        // Unknown ids must degrade to "follow the app default".
+        const junk = await board({ id: 'n1', cardSurface: 'not-a-material' });
+        assert.match(junk, /data-card-surface=""/);
     });
 
     it('counts attachments into the attach button', async () => {
@@ -86,7 +103,7 @@ describe('note quick actions · modal and popout surfaces', () => {
     it('drops the board-only actions inside a popout window', async () => {
         const html = await board({ id: 'n1' }, { surface: 'popout' });
 
-        assert.match(html, /data-surface="popout" data-action-count|data-action-count="7" data-surface="popout"/);
+        assert.match(html, /data-surface="popout" data-action-count|data-action-count="8" data-surface="popout"/);
         for (const cls of ['popout', 'draw', 'planner', 'focus', 'pin', 'hide', 'edit', 'drag', 'toggle']) {
             assert.equal(has(html, cls), false, `popout toolbar should not render ${cls}`);
         }
@@ -110,7 +127,7 @@ describe('note quick actions · modal and popout surfaces', () => {
         const html = await board({ id: 'n1' }, { poppedOut: true });
 
         assert.match(html, /class="card-act card-act--popin" title="Pop in \(return note to board\)"/);
-        assert.match(html, /data-action-count="14"/, 'the pop-in button counts');
+        assert.match(html, /data-action-count="15"/, 'the pop-in button counts');
         assert.match(html, /card-act--popout is-active" data-note-id="n1" title="Focus popout window"/);
     });
 });

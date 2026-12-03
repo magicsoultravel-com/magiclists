@@ -35,6 +35,7 @@ import { SearchBar } from '../searchBar.js';
 import { SidebarHistory } from '../sidebarHistory.js';
 import { SidebarLinks } from '../sidebarLinks.js';
 import { initCrossTabSync } from '../sync.js';
+import { applyStoredSurfaces } from '../themeSurfaces.js';
 import { showAppToast } from '../toast.js';
 import { UI } from '../ui.js';
 import { UndoManager, historyLabelForItem, mergeItemOntoExisting } from '../undo.js';
@@ -328,6 +329,9 @@ export function refreshSidebarAfterSync(app) {
 export function applyVisualFromSync(app, scope) {
     if (scope === 'theme') {
         applyUserTheme(readUserTheme());
+        /* Surface materials live in their own key but ride the 'theme' scope so
+           a pick in one tab repaints every other window. */
+        applyStoredSurfaces();
     } else if (scope === 'display') {
         applyDisplayOptions(readDisplayOptions());
         DesktopZoom.apply();

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Architecture map (generated)
 
-> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-12-01T17:31:50.873Z
+> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-12-03T23:21:45.568Z
 
 ## CSS load order
 
@@ -222,8 +222,10 @@ alwaysApply: true
 | js/sidebarTv.js | sidebar TV player and channel browser | tvPlayer.js, tvProviders/registry.js, tvPopover.js, sidebarModules.js | tv:state_changed | — |
 | js/sidebarUndock.js | shared undock/drag/clamp for sidebar panels | desktopStack.js, popoverPosition.js, sidebarPrefs.js | — | — |
 | js/sidebarWeather.js | sidebar weather glance and forecast panel | weatherApi.js, weatherProviders/registry.js, sidebarModules.js | — | — |
+| js/surfacePicker.js | per-note background material popover — the card-act--surface tray | noteQuickActions.js, themeSurfaces.js, icons.js | — | — |
 | js/sync.js | cross-tab state sync — BroadcastChannel primary, storage-event insurance | app.js, api.js, layoutStorage.js, displayOptions.js, appTheme.js, popoutNote.js | — | — |
 | js/textAngle.js | magicCanvas text rotation model - typed angle normalisation, text-box pivots and bounds, plus the rotation math hit tests and marquee share | canvasBrushes.js, flowchartLabel.js, lassoGeometry.js, drawingBoardSelection.js, drawingBoard/text.js, drawingBoardFlowchart.js | — | — |
+| js/themeSurfaces.js | theme surface materials — which desktop / note card / drawer texture is painted, independent of the colour theme | appTheme.js, themeSkins.js, displayOptions.js, cardTheme.js | — | — |
 | js/toolPanelPopout.js | tool panel popout open/focus/pop-in, DOM portal | toolPanelChrome.js, toolsManager.js, popoutWindows.js, appDocuments.js | — | — |
 | js/ui.js | the board facade - the one handle six modules import; hold the shared state seam and one-line delegates into ui/* | ui/boardState.js, ui/gridPack.js, ui/spatial.js, ui/render.js | — | — |
 | js/ui/boardState.js | the two pieces of board state the ui sessions read - the id->item lookup that render fills and the mutations update, plus the view mode the spatial layer falls back to; accessors only, so no session reaches into another session's closure | ui.js, ui/spatial.js, ui/render.js | — | — |

@@ -34,6 +34,14 @@ import {
 } from './brandIcon.js';
 import { DesktopManager, MAX_DESKTOP_COUNT, DEFAULT_DESKTOP_COUNT } from './desktopManager.js';
 import { ColorPicker, PALETTE_DESKTOP, PALETTE_NOTE, resolveNoteColor } from './colorPicker.js';
+import {
+    SURFACE_CHANGED_EVENT,
+    SURFACE_KIND_LABELS,
+    ThemeSurfaces,
+    readSurfacePrefs,
+    setSurface,
+    surfaceOptions
+} from './themeSurfaces.js';
 import { createThemePicker } from './themePicker.js';
 import { broadcastStateChange } from './sync.js';
 import {
@@ -146,7 +154,10 @@ export function applyDisplayOptions(options = readDisplayOptions()) {
     root.dataset.showRulerH = options.showRulerHorizontal ? '1' : '0';
     root.dataset.showRulerV = options.showRulerVertical ? '1' : '0';
     root.dataset.useCategoryColors = options.useCategoryColors ? '1' : '0';
-    root.dataset.fileCabinetBg = root.dataset.themeSkin === '1' ? 'none' : (options.fileCabinetBg || 'smooth');
+    /* Folder materials are no longer locked under fancy themes: the theme's
+       cabinet texture is a separate knob (themeSurfaces.js), so the two can
+       coexist instead of fighting over one attribute. */
+    root.dataset.fileCabinetBg = options.fileCabinetBg || 'smooth';
     const prevTransitions = root.dataset.uiTransitions;
     const nextTransitions = normalizeTransitionsMode(options.transitionsMode);
     root.dataset.uiTransitions = nextTransitions;
@@ -194,6 +205,7 @@ function isCustomized(options) {
         || SIDEBAR_MODULE_TOGGLES.some(({ id }) => options.sidebarModules?.[id] === false)
         || isNoteFontCustomized(options.noteFontId)
         || isAppThemeCustomized()
+        || ThemeSurfaces.isCustomized()
         || NoteFontScale.isCustomized()
         || DesktopZoom.isCustomized()
         || ChromeBackground.isCustomized()
@@ -229,16 +241,15 @@ export const DisplayOptions = {
 
         window.addEventListener('note:font_scale_changed', () => this.syncButtonState());
         window.addEventListener('appearance:color_changed', () => this.syncButtonState());
-        window.addEventListener('app:theme_changed', (e) => {
-            const theme = getThemeById(e.detail);
-            if (theme?.special) {
-                /* Fancy theme — file cabinet drawer background locks to None. */
-                this.setOptions({ fileCabinetBg: 'none' });
-            } else {
-                /* Regular/custom theme — revert to the Smooth default. */
-                this.setOptions({ fileCabinetBg: 'smooth' });
-            }
+        window.addEventListener('app:theme_changed', () => {
+            /* Surfaces follow the theme now (themeSurfaces.applyThemePreset), so
+               all this modal has to do is re-read its own pickers. */
             this.syncButtonState();
+            if (this.isOpen()) this.syncModalUi();
+        });
+        window.addEventListener(SURFACE_CHANGED_EVENT, () => {
+            this.syncButtonState();
+            if (this.isOpen()) this.syncModalUi();
         });
         window.addEventListener('customization:reset', () => {
             this.options = readDisplayOptions();
@@ -531,26 +542,22 @@ export const DisplayOptions = {
             input.checked = input.value === flavour;
         });
 
-        /* File cabinet drawer background — locked to None under fancy themes */
-        const fancySkin = document.documentElement.dataset.themeSkin === '1';
+        /* File cabinet materials — folder texture and cabinet texture are
+           independent knobs, so neither is locked under any theme. */
         const fcBgSelect = root.querySelector('#display-opt-fc-bg');
-        if (fcBgSelect) {
-            if (fancySkin && this.options.fileCabinetBg !== 'none') {
-                this.setOptions({ fileCabinetBg: 'none' });
-            }
-            const active = fancySkin ? 'none' : (this.options.fileCabinetBg || 'smooth');
-            fcBgSelect.value = active;
-            fcBgSelect.disabled = fancySkin;
-            fcBgSelect.closest('.file-cabinet-bg-select-wrapper')?.classList.toggle('is-disabled', fancySkin);
-            const hint = root.querySelector('#display-opt-fc-bg-hint');
-            if (hint) {
-                hint.textContent = fancySkin
-                    ? 'Locked to None while a fancy theme is active.'
-                    : 'Drawer background for open file cabinet drawers.';
-            }
-        }
+        if (fcBgSelect) fcBgSelect.value = this.options.fileCabinetBg || 'smooth';
+        this.syncSurfaceSelects(root);
 
         this.syncButtonState();
+    },
+
+    syncSurfaceSelects(root = this.overlay) {
+        if (!root) return;
+        const prefs = readSurfacePrefs();
+        Object.entries(prefs).forEach(([kind, value]) => {
+            const select = root.querySelector(`#display-opt-${kind}-surface`);
+            if (select) select.value = value;
+        });
     },
 
     syncDesktopTiles(root) {
@@ -659,8 +666,7 @@ export const DisplayOptions = {
     },
 
     fileCabinetBgRowHtml() {
-        const locked = document.documentElement.dataset.themeSkin === '1';
-        const active = locked ? 'none' : (this.options.fileCabinetBg || 'smooth');
+        const active = this.options.fileCabinetBg || 'smooth';
         const options = [
             { value: 'none', label: 'None' },
             { value: 'smooth', label: 'Smooth' },
@@ -674,24 +680,41 @@ export const DisplayOptions = {
             { value: 'gradient', label: 'Gradient' },
             { value: 'sunset', label: 'Sunset' }
         ];
-        const hint = locked
-            ? 'Locked to None while a fancy theme is active.'
-            : 'Drawer background for open file cabinet drawers.';
         return `
             <div class="display-options-section display-options-section--file-cabinet">
                 <h3 class="display-options-heading">File cabinet</h3>
                 <p class="display-options-subheading">Drawer background</p>
-                <div class="file-cabinet-bg-select-wrapper${locked ? ' is-disabled' : ''}">
-                    <select id="display-opt-fc-bg" class="file-cabinet-bg-select" aria-label="File cabinet drawer background"${locked ? ' disabled' : ''}>
+                <div class="file-cabinet-bg-select-wrapper">
+                    <select id="display-opt-fc-bg" class="file-cabinet-bg-select" aria-label="File cabinet drawer background">
                         ${options.map((o) => {
                             const selected = active === o.value;
                             return `<option value="${o.value}"${selected ? ' selected' : ''}>${escapeHtml(o.label)}</option>`;
                         }).join('')}
                     </select>
                 </div>
-                <p class="display-options-row-hint" id="display-opt-fc-bg-hint">${escapeHtml(hint)}</p>
+                <p class="display-options-row-hint" id="display-opt-fc-bg-hint">Drawer background for open file cabinet drawers.</p>
+                <p class="display-options-subheading">Cabinet texture</p>
+                ${this.surfaceSelectHtml('drawer')}
+                <p class="display-options-row-hint">Material for the cabinet body and its filed chips. Works alongside the drawer background above.</p>
             </div>
         `;
+    },
+
+    /**
+     * One picker per surface kind. The same list feeds the desktop, the global
+     * note background and the cabinet, so every material is reachable from any
+     * theme — that is the whole point of themeSurfaces.js.
+     */
+    surfaceSelectHtml(kind) {
+        const active = readSurfacePrefs()[kind];
+        const label = SURFACE_KIND_LABELS[kind] || kind;
+        const options = surfaceOptions(kind).map((option) => {
+            const selected = option.id === active ? ' selected' : '';
+            return `<option value="${escapeHtml(option.id)}"${selected}>${escapeHtml(option.label)}</option>`;
+        }).join('');
+        return `<div class="file-cabinet-bg-select-wrapper">
+                    <select id="display-opt-${kind}-surface" class="file-cabinet-bg-select display-options-surface-select" data-surface-kind="${escapeHtml(kind)}" aria-label="${escapeHtml(label)}">${options}</select>
+                </div>`;
     },
 
     plannerTodayLineRowHtml(todayLine) {
@@ -827,6 +850,12 @@ export const DisplayOptions = {
                                 ${this.optionRow('display-opt-ruler-h', 'Horizontal ruler', opts.showRulerHorizontal)}
                                 ${this.optionRow('display-opt-ruler-v', 'Vertical ruler', opts.showRulerVertical)}
                             </div>
+                            <p class="display-options-subheading">Note background</p>
+                            ${this.surfaceSelectHtml('card')}
+                            <p class="display-options-row-hint">Texture for every note. Any single note can still override it from its toolbar.</p>
+                            <p class="display-options-subheading">Desktop material</p>
+                            ${this.surfaceSelectHtml('desktop')}
+                            <p class="display-options-row-hint">Texture painted on the workspace behind the notes.</p>
                             <p class="display-options-subheading">Desktops</p>
                             ${this.desktopsTilesHtml()}
                         </div>
@@ -938,10 +967,21 @@ export const DisplayOptions = {
         if (fcBgSelect) {
             fcBgSelect.addEventListener('change', (e) => {
                 e.stopPropagation();
-                if (fcBgSelect.disabled) return;
                 this.setOptions({ fileCabinetBg: e.target.value });
             });
         }
+
+        /* Surface pickers — stored by themeSurfaces.js, not by display options. */
+        root.querySelectorAll('.display-options-surface-select').forEach((select) => {
+            select.addEventListener('change', (e) => {
+                e.stopPropagation();
+                const kind = select.dataset.surfaceKind;
+                if (!kind) return;
+                setSurface(kind, e.target.value);
+                this.syncButtonState();
+                this.onChange?.(this.options);
+            });
+        });
 
         const undockOpacityInput = root.querySelector('#display-opt-undock-opacity');
         if (undockOpacityInput) {

@@ -15,6 +15,8 @@ import { Fullscreen } from './fullscreen.js';
 import { UndoManager } from './undo.js';
 import { BoardOverlay } from './boardOverlay.js';
 import { NotePopoutBridge } from './notePopoutBridge.js';
+import { SurfacePicker } from './surfacePicker.js';
+import { normalizeCardSurface, surfaceLabel } from './themeSurfaces.js';
 import { getAppElementById } from './appDocuments.js';
 import { showAppToast } from './toast.js';
 import { MediaLibraryOverlay } from './mediaLibraryOverlay.js';
@@ -104,6 +106,7 @@ function queryActionButtons(root) {
         dragBtn: actions.querySelector('.card-act--drag'),
         toggleBtn: actions.querySelector('.card-act--toggle'),
         colorBtn: actions.querySelector('.card-act--color'),
+        surfaceBtn: actions.querySelector('.card-act--surface'),
         attachBtn: actions.querySelector('.card-act--attach'),
         iconBtn: actions.querySelector('.card-act--emoji'),
         hideBtn: actions.querySelector('.card-act--hide'),
@@ -117,6 +120,24 @@ function queryActionButtons(root) {
         closeBtn: actions.querySelector('.card-act--close'),
         windowSizeBtn: actions.querySelector('.card-act--window-size')
     };
+}
+
+/**
+ * Keep the surface tray button honest after a pick: the tray renders from the
+ * item on the next full render, but this card is patched in place.
+ * @param {HTMLElement|null} btn
+ * @param {string} value
+ */
+function syncSurfaceButton(btn, value) {
+    if (!btn) return;
+    const normalized = normalizeCardSurface(value);
+    const title = normalized
+        ? `Background material: ${surfaceLabel('card', normalized)}`
+        : 'Background material';
+    btn.dataset.cardSurface = normalized;
+    btn.classList.toggle('is-active', Boolean(normalized));
+    btn.setAttribute('title', title);
+    btn.setAttribute('aria-label', title);
 }
 
 function resolveLiveNoteForPackage(item, { surface, card, editor } = {}) {
@@ -183,7 +204,7 @@ export async function importNotePackageFromPicker() {
 }
 
 function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
-    const { copyBtn, notePackageBtn, pinBtn, dragBtn, colorBtn, attachBtn, iconBtn, hideBtn, calBtn, popoutBtn, popinBtn, drawBtn, plannerBtn, focusBtn } = buttons;
+    const { copyBtn, notePackageBtn, pinBtn, dragBtn, colorBtn, surfaceBtn, attachBtn, iconBtn, hideBtn, calBtn, popoutBtn, popinBtn, drawBtn, plannerBtn, focusBtn } = buttons;
     const iconRoot = surface === 'board'
         ? (card?.querySelector('.editor-note-shell') || card)
         : surface === 'focus'
@@ -241,7 +262,7 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
 
     // Content ownership is in the popout — leave drag, pin, popout on the board card.
     if (lockedByPopout) {
-        [colorBtn, attachBtn, iconBtn, hideBtn, calBtn, copyBtn, notePackageBtn].forEach((btn) => {
+        [colorBtn, surfaceBtn, attachBtn, iconBtn, hideBtn, calBtn, copyBtn, notePackageBtn].forEach((btn) => {
             if (!btn) return;
             btn.disabled = true;
             btn.setAttribute('aria-disabled', 'true');
@@ -314,6 +335,24 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
         } else {
             editor.openColorPicker();
         }
+    }, { commit: boardCommit || modalCommit });
+
+    attachCardActionButton(surfaceBtn, () => {
+        if (surface === 'board' && isDesktopCard(card)) ui.raiseDesktopCard(card);
+        if (!localStorage.getItem('admin_token')) return;
+        SurfacePicker.open({
+            anchor: surfaceBtn,
+            value: item.cardSurface || '',
+            onSelect: (surfaceId) => {
+                NoteSurface.mutateItem(item, (it) => {
+                    if (surfaceId) it.cardSurface = surfaceId;
+                    else delete it.cardSurface;
+                }, { preserveView: true, skipRerender: true });
+                syncSurfaceButton(surfaceBtn, item.cardSurface || '');
+                if (card) applyItemCardTheme(card, item);
+                if (surface === 'focus') editor?.applyNoteTheme?.();
+            }
+        });
     }, { commit: boardCommit || modalCommit });
 
     if (attachBtn) {

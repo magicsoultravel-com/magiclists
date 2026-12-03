@@ -3,6 +3,7 @@ import { CARD_ICONS } from '../icons.js';
 import { escapeHTML, escapeAttr } from '../domEscape.js';
 import { LEGACY_TILE_SIZE, isCollapsedSpatialSize } from '../tileGeometry.js';
 import { normalizeAttachments } from '../mediaAttachments.js';
+import { normalizeCardSurface, surfaceLabel } from '../themeSurfaces.js';
 
 export function buildNoteQuickActionsHtml(item, {
     surface = 'board',
@@ -103,10 +104,17 @@ export function buildNoteQuickActionsHtml(item, {
         ? `Attach media (${attachCount})`
         : 'Attach media';
     const attachBtn = `<button type="button" class="card-act card-act--attach${attachCount ? ' is-active' : ''}" title="${escapeAttr(attachTitle)}" aria-label="${escapeAttr(attachTitle)}" aria-pressed="${attachCount ? 'true' : 'false'}">${CARD_ICONS.attach}</button>`;
-    // Board: popout, draw, planner, focus, cal, popin (popped only), emoji, copy, note-package, [pin], color, attach, hide, edit, [drag], toggle
-    // Popout: cal, close (pop in), emoji, copy, note-package, color, attach, window-size
-    // 12 = every non-focus board button; focus/pin/drag/popin/archive add themselves below.
-    let actionCount = isPopout ? 7 : 12;
+    // Per-note material override. `cardSurface` is '' (follow the app default),
+    // 'none' (this note stays flat) or a material id.
+    const cardSurface = normalizeCardSurface(item?.cardSurface);
+    const surfaceTitle = cardSurface
+        ? `Background material: ${surfaceLabel('card', cardSurface)}`
+        : 'Background material';
+    const surfaceBtn = `<button type="button" class="card-act card-act--surface${cardSurface ? ' is-active' : ''}" data-note-id="${escapeAttr(item?.id || '')}" data-card-surface="${escapeAttr(cardSurface)}" title="${escapeAttr(surfaceTitle)}" aria-label="${escapeAttr(surfaceTitle)}" aria-haspopup="dialog" aria-expanded="false">${CARD_ICONS.surface}</button>`;
+    // Board: popout, draw, planner, focus, cal, popin (popped only), emoji, copy, note-package, [pin], color, surface, attach, hide, edit, [drag], toggle
+    // Popout: cal, close (pop in), emoji, copy, note-package, color, surface, attach, window-size
+    // 13 = every non-focus board button; focus/pin/drag/popin/archive add themselves below.
+    let actionCount = isPopout ? 8 : 13;
     if (!isModal && !isPopout && showDragIcon) actionCount += 1;
     if (!isPopout && poppedOut) actionCount += 1; // popin
     if (focusBtn) actionCount += 1;
@@ -131,6 +139,7 @@ export function buildNoteQuickActionsHtml(item, {
             <button type="button" class="card-act card-act--note-package" title="Export note" aria-label="Export note">${CARD_ICONS.download}</button>
             ${pinBtn}
             <button type="button" class="card-act card-act--color" title="Note color" aria-label="Note color" aria-haspopup="dialog">${CARD_ICONS.color}</button>
+            ${surfaceBtn}
             ${attachBtn}
             ${hideBtn}
             ${editBtn}

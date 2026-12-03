@@ -829,6 +829,51 @@ html[data-tile-small-footprint="card"] .mini-card[data-desktop="1"].spatial-at-s
     margin: 4px 0 6px 2px;
 }
 
+/* Per-note background material tray — reuses the colour picker's popover shell */
+.surface-picker-popover {
+    min-width: 11rem;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.surface-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.surface-picker-option {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.34rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-main, #e2e2e9);
+    font-size: 0.74rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.surface-picker-option:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.surface-picker-option.is-selected {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.surface-picker-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .color-picker-tile {
     width: 32px;
     height: 32px;

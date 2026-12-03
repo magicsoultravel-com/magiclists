@@ -173,6 +173,8 @@ const SCHEMA_CORE_DEFAULTS = {
     status: 'active',
     categories: [],
     backgroundColor: '',
+    // Per-note surface material override ('' = follow the app-wide default).
+    cardSurface: '',
     startDateTime: '',
     endDateTime: '',
     isRecurring: false,

@@ -37,6 +37,8 @@ export const CARD_ICONS = {
     save: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><path d="M2.2 6.2l2.6 2.6L9.8 3.8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     close: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
     color: paletteIconSvg(11),
+    /* Surface material picker — a hatched page, i.e. "the paper this note is on". */
+    surface: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><rect x="1.4" y="1.9" width="9.2" height="8.2" rx="0.9" fill="none" stroke="currentColor" stroke-width="0.95"/><path d="M2.3 7.6 7.4 2.7M2.3 10 9.7 2.9M4.6 10.2 9.9 5.2" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" opacity="0.75"/></svg>',
     /* Card emphasis marks — shared by Kanban + WBS card action trays. */
     emphasisUrgent: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false" aria-hidden="true"><path d="M6 1.8 10.6 10.2H1.4Z" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linejoin="round"/><path d="M6 4.4v2.6" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/><circle cx="6" cy="8.55" r="0.55" fill="currentColor"/></svg>',
     emphasisMuted: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="0.95"/><path d="M3.6 6h4.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>',

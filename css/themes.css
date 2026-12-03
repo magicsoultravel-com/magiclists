@@ -302,11 +302,6 @@ html[data-app-theme="matrix"] .tool-chip {
 
 /* Casual — surface images + unique effects */
 html[data-app-theme="casual"] {
-    --desktop-surface-image: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.35), transparent 45%), radial-gradient(circle at 80% 70%, rgba(0, 0, 0, 0.03), transparent 40%);
-    --card-surface-image: linear-gradient(to right, rgba(232, 120, 120, 0.55) 1px, transparent 1px), repeating-linear-gradient( to bottom, transparent 0, transparent calc(1.35rem - 1px), rgba(147, 181, 220, 0.55) calc(1.35rem - 1px), rgba(147, 181, 220, 0.55) 1.35rem );
-    --card-surface-size: 100% 100%, 100% 1.35rem;
-    --card-surface-position: 1.35rem 0, 0 0.55rem;
-    --card-surface-repeat: no-repeat, repeat;
 }
 
 html[data-app-theme="casual"][data-note-font="default"] .mini-card .mini-card-title,
@@ -331,11 +326,6 @@ html[data-app-theme="casual-dark"][data-note-font="default"] {
 
 /* Casual Dark — surface images + unique effects */
 html[data-app-theme="casual-dark"] {
-    --desktop-surface-image: radial-gradient(circle at 18% 12%, rgba(107, 159, 212, 0.06), transparent 42%), radial-gradient(circle at 82% 78%, rgba(0, 0, 0, 0.22), transparent 38%);
-    --card-surface-image: linear-gradient(to right, rgba(220, 100, 100, 0.42) 1px, transparent 1px), repeating-linear-gradient( to bottom, transparent 0, transparent calc(1.35rem - 1px), rgba(107, 159, 212, 0.22) calc(1.35rem - 1px), rgba(107, 159, 212, 0.22) 1.35rem );
-    --card-surface-size: 100% 100%, 100% 1.35rem;
-    --card-surface-position: 1.35rem 0, 0 0.55rem;
-    --card-surface-repeat: no-repeat, repeat;
 }
 
 html[data-app-theme="casual-dark"][data-note-font="default"] .mini-card .mini-card-title,
@@ -355,14 +345,7 @@ html[data-app-theme="casual-dark"][data-note-font="default"] #editor-overlay .ed
 
 /* Wood — surface images + unique effects */
 html[data-app-theme="wood"] {
-    --desktop-surface-image: radial-gradient(ellipse 80% 60% at 30% 20%, rgba(255, 220, 160, 0.25), transparent 55%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(40, 20, 5, 0.18), transparent 60%), repeating-linear-gradient( 92deg, transparent 0, transparent 3px, rgba(60, 30, 10, 0.06) 3px, rgba(60, 30, 10, 0.06) 4px ), repeating-linear-gradient( 88deg, transparent 0, transparent 7px, rgba(255, 200, 120, 0.04) 7px, rgba(255, 200, 120, 0.04) 8px );
-    --card-surface-image: radial-gradient(ellipse 90% 70% at 15% 20%, rgba(255, 248, 220, 0.6), transparent 50%), radial-gradient(ellipse 80% 60% at 85% 80%, rgba(210, 180, 100, 0.15), transparent 45%), linear-gradient(180deg, rgba(255, 250, 230, 0.5) 0%, rgba(235, 210, 150, 0.12) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(120, 60, 30, 0.5), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(30, 15, 5, 0.35), transparent 45%), radial-gradient(circle at 50% 50%, rgba(90, 45, 20, 0.15), transparent 70%);
-    --file-cabinet-surface-image: repeating-linear-gradient( 90deg, transparent 0, transparent 5px, rgba(0, 0, 0, 0.04) 5px, rgba(0, 0, 0, 0.04) 6px );
-    --file-cabinet-chip-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px );
-    --file-cabinet-category-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 3px, rgba(80, 50, 20, 0.05) 3px, rgba(80, 50, 20, 0.05) 4px );
 }
 
 html[data-app-theme="wood"] .file-cabinet-filed-chip::after {
@@ -446,14 +429,7 @@ html[data-app-theme="corkboard"] .sheet-grid-wrap {
 
 /* Corkboard — surface images + unique effects */
 html[data-app-theme="corkboard"] {
-    --desktop-surface-image: radial-gradient(ellipse 90% 70% at 50% 100%, rgba(60, 40, 20, 0.14), transparent 55%), repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.07) 0, rgba(80, 50, 25, 0.07) 1px, transparent 1px, transparent 5px);
-    --card-surface-image: radial-gradient(ellipse 85% 65% at 20% 15%, rgba(255, 255, 255, 0.5), transparent 50%), linear-gradient(180deg, rgba(255, 252, 245, 0.4) 0%, rgba(230, 220, 200, 0.1) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(ellipse 100% 80% at 30% 20%, rgba(100, 70, 40, 0.35), transparent 50%), radial-gradient(ellipse 80% 60% at 80% 80%, rgba(40, 25, 10, 0.25), transparent 45%);
-    --file-cabinet-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
-    --file-cabinet-chip-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(60, 35, 15, 0.08) 0, rgba(60, 35, 15, 0.08) 1px, transparent 1px, transparent 3px);
-    --file-cabinet-category-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
 }
 
 html[data-app-theme="corkboard"] .file-cabinet-filed-chip::after {
@@ -491,12 +467,7 @@ html[data-app-theme="corkboard"] #btn-drawing-mode.active { background: color-mi
 
 /* Slate — surface images + unique effects */
 html[data-app-theme="slate"] {
-    --desktop-surface-image: radial-gradient(ellipse 70% 50% at 25% 30%, rgba(255, 255, 255, 0.04), transparent 50%), radial-gradient(ellipse 60% 45% at 75% 65%, rgba(255, 255, 255, 0.03), transparent 45%), radial-gradient(ellipse 50% 40% at 50% 80%, rgba(0, 0, 0, 0.08), transparent 50%);
-    --card-surface-image: radial-gradient(ellipse 80% 60% at 10% 10%, rgba(255, 255, 255, 0.06), transparent 45%), linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.06) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(ellipse 100% 70% at 20% 30%, rgba(60, 80, 65, 0.3), transparent 50%), radial-gradient(ellipse 80% 60% at 80% 70%, rgba(0, 0, 0, 0.25), transparent 45%);
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="slate"] .file-cabinet-filed-chip::after {
@@ -534,14 +505,7 @@ html[data-app-theme="slate"] #btn-drawing-mode.active { background: color-mix(in
 
 /* Library — surface images + unique effects */
 html[data-app-theme="library"] {
-    --desktop-surface-image: radial-gradient(ellipse 60% 50% at 15% 12%, rgba(255, 210, 140, 0.18), transparent 55%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(0, 0, 0, 0.2), transparent 60%), repeating-linear-gradient(92deg, transparent 0, transparent 4px, rgba(0, 0, 0, 0.04) 4px, rgba(0, 0, 0, 0.04) 5px);
-    --card-surface-image: radial-gradient(ellipse 85% 65% at 15% 18%, rgba(255, 252, 240, 0.55), transparent 50%), linear-gradient(180deg, rgba(255, 250, 235, 0.4) 0%, rgba(220, 200, 170, 0.1) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(100, 50, 35, 0.45), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(30, 12, 8, 0.35), transparent 45%);
-    --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 6px, rgba(0, 0, 0, 0.04) 6px, rgba(0, 0, 0, 0.04) 7px);
-    --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
-    --file-cabinet-category-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(0, 0, 0, 0.05) 3px, rgba(0, 0, 0, 0.05) 4px);
 }
 
 html[data-app-theme="library"] .file-cabinet-filed-chip::after {
@@ -579,13 +543,7 @@ html[data-app-theme="library"] #btn-drawing-mode.active { background: color-mix(
 
 /* Parchment — surface images + unique effects */
 html[data-app-theme="parchment"] {
-    --desktop-surface-image: radial-gradient(ellipse 50% 45% at 85% 15%, rgba(255, 180, 80, 0.1), transparent 50%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(0, 0, 0, 0.22), transparent 60%);
-    --card-surface-image: radial-gradient(ellipse 90% 70% at 10% 15%, rgba(255, 245, 220, 0.45), transparent 48%), radial-gradient(ellipse 80% 60% at 90% 85%, rgba(120, 90, 50, 0.12), transparent 45%), linear-gradient(180deg, rgba(240, 225, 180, 0.35) 0%, rgba(180, 150, 100, 0.15) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(100, 55, 30, 0.4), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(25, 12, 5, 0.35), transparent 45%);
-    --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
-    --file-cabinet-category-surface-image: linear-gradient(180deg, rgba(240, 225, 180, 0.15) 0%, rgba(160, 130, 90, 0.1) 100%);
 }
 
 html[data-app-theme="parchment"] .file-cabinet-filed-chip::after {
@@ -623,9 +581,7 @@ html[data-app-theme="parchment"] #btn-drawing-mode.active { background: color-mi
 
 /* Neon — surface images + unique effects */
 html[data-app-theme="neon"] {
-    --desktop-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 23px, rgba(94, 200, 216, 0.05) 23px, rgba(94, 200, 216, 0.05) 24px), repeating-linear-gradient(90deg, transparent 0, transparent 23px, rgba(94, 200, 216, 0.04) 23px, rgba(94, 200, 216, 0.04) 24px), radial-gradient(ellipse 80% 60% at 50% 100%, rgba(184, 120, 200, 0.08), transparent 55%);
     --chrome-surface-image: none;
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="neon"] .file-cabinet-filed-chip::after {
@@ -663,13 +619,7 @@ html[data-app-theme="neon"] #btn-drawing-mode.active { background: color-mix(in 
 
 /* Miami — surface images + unique effects */
 html[data-app-theme="miami"] {
-    --desktop-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 31px, rgba(45, 212, 244, 0.06) 31px, rgba(45, 212, 244, 0.06) 32px), radial-gradient(ellipse 130% 45% at 50% 100%, rgba(45, 212, 244, 0.2), transparent 58%), radial-gradient(ellipse 90% 40% at 50% 88%, rgba(244, 114, 182, 0.16), transparent 52%), linear-gradient(180deg, #1a0a28 0%, #2d1545 38%, #4a2040 72%, #1a2848 100%);
-    --card-surface-image: linear-gradient(135deg, rgba(45, 212, 244, 0.06) 0%, transparent 40%, rgba(244, 114, 182, 0.06) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: linear-gradient(180deg, rgba(45, 212, 244, 0.07) 0%, rgba(244, 114, 182, 0.1) 48%, rgba(45, 212, 244, 0.05) 100%);
-    --file-cabinet-surface-image: linear-gradient(90deg, rgba(45, 212, 244, 0.04) 0%, rgba(244, 114, 182, 0.04) 100%);
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="miami"] .file-cabinet-filed-chip::after {
@@ -713,13 +663,7 @@ html[data-app-theme="miami"] #btn-drawing-mode.active {
 
 /* Spaceship — surface images + unique effects */
 html[data-app-theme="spaceship"] {
-    --desktop-surface-image: repeating-linear-gradient(-11deg, transparent 0, transparent 10px, rgba(255, 255, 255, 0.014) 10px, rgba(255, 255, 255, 0.014) 11px), repeating-linear-gradient(90deg, transparent 0, transparent 47px, rgba(110, 181, 255, 0.03) 47px, rgba(110, 181, 255, 0.03) 48px), radial-gradient(ellipse 55% 40% at 8% 12%, rgba(110, 181, 255, 0.07), transparent 52%), radial-gradient(ellipse 35% 28% at 92% 88%, rgba(232, 146, 42, 0.09), transparent 48%), linear-gradient(180deg, #161c26 0%, #101418 55%, #0e1218 100%);
-    --card-surface-image: linear-gradient(180deg, rgba(110, 181, 255, 0.04) 0%, transparent 28%), linear-gradient(180deg, #2a323e 0%, #222830 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: repeating-linear-gradient(180deg, transparent 0, transparent 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), linear-gradient(180deg, #1e242e 0%, #161c24 100%);
-    --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 11px, rgba(255, 255, 255, 0.02) 11px, rgba(255, 255, 255, 0.02) 12px);
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="spaceship"] .mini-card,
@@ -765,13 +709,7 @@ html[data-app-theme="spaceship"] #btn-drawing-mode.active { background: color-mi
 
 /* Night Sky — surface images + unique effects */
 html[data-app-theme="night-sky"] {
-    --desktop-surface-image: radial-gradient(1px 1px at 17% 33%, rgba(255, 255, 255, 0.35), transparent), radial-gradient(1px 1px at 53% 12%, rgba(255, 255, 255, 0.28), transparent), radial-gradient(1px 1px at 78% 58%, rgba(255, 255, 255, 0.22), transparent), radial-gradient(1px 1px at 31% 78%, rgba(255, 255, 255, 0.3), transparent), radial-gradient(1px 1px at 89% 22%, rgba(255, 255, 255, 0.25), transparent), radial-gradient(ellipse 70% 45% at 65% 12%, rgba(80, 100, 160, 0.18), transparent 58%), radial-gradient(ellipse 100% 70% at 50% 100%, rgba(4, 8, 24, 0.75), transparent 62%), linear-gradient(180deg, #060a16 0%, #0c1838 42%, #142850 68%, #0a1020 100%);
-    --card-surface-image: radial-gradient(ellipse 100% 55% at 50% 0%, rgba(200, 220, 255, 0.1), transparent 52%), linear-gradient(180deg, rgba(30, 45, 75, 0.35) 0%, rgba(15, 22, 40, 0.15) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image: radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.12), transparent), radial-gradient(1px 1px at 70% 60%, rgba(255, 255, 255, 0.08), transparent), radial-gradient(1px 1px at 45% 85%, rgba(255, 255, 255, 0.1), transparent), linear-gradient(180deg, #0e1628 0%, #080e1a 100%);
-    --file-cabinet-surface-image: radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.06), transparent), radial-gradient(1px 1px at 60% 40%, rgba(255, 255, 255, 0.05), transparent);
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="night-sky"] #app-canvas::before,
@@ -875,36 +813,10 @@ html[data-app-theme="night-sky"] #btn-drawing-mode.active { background: color-mi
 
 /* Nebula — cosmic clouds + violet glow */
 html[data-app-theme="nebula"] {
-    --desktop-surface-image:
-        radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1px 1px at 38% 14%, rgba(255, 240, 255, 0.55), transparent),
-        radial-gradient(1px 1px at 58% 48%, rgba(192, 132, 252, 0.55), transparent),
-        radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.65), transparent),
-        radial-gradient(1px 1px at 88% 62%, rgba(103, 232, 249, 0.5), transparent),
-        radial-gradient(1px 1px at 24% 72%, rgba(232, 121, 249, 0.45), transparent),
-        radial-gradient(1px 1px at 46% 88%, rgba(255, 255, 255, 0.4), transparent),
-        radial-gradient(ellipse 70% 55% at 18% 28%, rgba(168, 85, 247, 0.55), transparent 62%),
-        radial-gradient(ellipse 65% 50% at 82% 22%, rgba(236, 72, 153, 0.48), transparent 60%),
-        radial-gradient(ellipse 75% 55% at 55% 68%, rgba(34, 211, 238, 0.42), transparent 62%),
-        radial-gradient(ellipse 50% 40% at 40% 45%, rgba(192, 132, 252, 0.4), transparent 58%),
-        radial-gradient(ellipse 45% 35% at 70% 55%, rgba(244, 114, 182, 0.35), transparent 55%),
-        radial-gradient(ellipse 55% 42% at 30% 78%, rgba(99, 102, 241, 0.38), transparent 58%),
-        radial-gradient(ellipse 100% 70% at 50% 100%, rgba(60, 20, 100, 0.65), transparent 58%),
-        linear-gradient(180deg, #1a0a38 0%, #2a1050 28%, #1e1848 55%, #0c1838 78%, #080414 100%);
-    --card-surface-image:
-        radial-gradient(ellipse 90% 50% at 20% 0%, rgba(192, 132, 252, 0.18), transparent 55%),
-        radial-gradient(ellipse 70% 40% at 90% 100%, rgba(232, 121, 249, 0.14), transparent 50%),
-        linear-gradient(135deg, rgba(103, 232, 249, 0.08) 0%, transparent 45%, rgba(192, 132, 252, 0.1) 100%);
-    --card-surface-size: 100% 100%;
-    --card-surface-repeat: no-repeat;
     --chrome-surface-image:
         radial-gradient(1px 1px at 18% 25%, rgba(192, 132, 252, 0.28), transparent),
         radial-gradient(1px 1px at 65% 55%, rgba(232, 121, 249, 0.18), transparent),
         linear-gradient(180deg, rgba(192, 132, 252, 0.14) 0%, rgba(232, 121, 249, 0.1) 50%, rgba(103, 232, 249, 0.08) 100%);
-    --file-cabinet-surface-image:
-        radial-gradient(ellipse 80% 60% at 30% 40%, rgba(192, 132, 252, 0.12), transparent),
-        radial-gradient(ellipse 60% 50% at 80% 70%, rgba(232, 121, 249, 0.1), transparent);
-    --file-cabinet-category-surface-image: none;
 }
 
 html[data-app-theme="nebula"] #app-canvas::before,
@@ -1050,3 +962,230 @@ html[data-app-theme]:not([data-theme-skin="1"]) #editor-overlay .has-custom-bg .
 html[data-app-theme]:not([data-theme-skin="1"]) #editor-overlay .has-custom-bg .editor-note-lines {
     color: var(--card-muted) !important;
 }
+
+/* ==========================================================================
+   THEME SURFACES — material consumers
+
+   data-{desktop,card,drawer}-surface are written by js/themeSurfaces.js and are
+   deliberately independent of data-theme-skin: any theme can wear any material.
+   A fancy theme keeps its look because `theme` resolves to the material that
+   carries the theme's own id (see resolveSurface in js/themeSurfaces.js).
+   ========================================================================== */
+html[data-has-desktop-surface="1"] #app-canvas,
+html[data-has-desktop-surface="1"] #app-canvas.file-cabinet-bottom,
+html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.view-freeform,
+html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.view-grid,
+html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.file-cabinet-bottom.view-freeform,
+html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.file-cabinet-bottom.view-grid {
+    background-image: var(--desktop-surface-image, none);
+}
+
+html[data-has-card-surface="1"] .mini-card,
+html[data-has-card-surface="1"] .mini-card .editor-note-shell,
+html[data-has-card-surface="1"] #editor-overlay .editor-note-shell,
+html[data-has-card-surface="1"] .calendar-note-item,
+html[data-has-card-surface="1"] .calendar-hour-note,
+.mini-card[data-card-surface]:not([data-card-surface="none"]),
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-shell,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]),
+.calendar-note-item[data-card-surface]:not([data-card-surface="none"]),
+.calendar-hour-note[data-card-surface]:not([data-card-surface="none"]) {
+    background-image: var(--card-surface-image, none) !important;
+    background-size: var(--card-surface-size, auto) !important;
+    background-position: var(--card-surface-position, 0 0) !important;
+    background-repeat: var(--card-surface-repeat, repeat) !important;
+}
+
+/* A note that opts out of a surface must also beat the global default. */
+[data-card-surface="none"] {
+    background-image: none !important;
+}
+
+html[data-has-card-surface="1"] .mini-card .mini-card-title,
+html[data-has-card-surface="1"] .mini-card .card-content-preview,
+html[data-has-card-surface="1"] .mini-card .step-text,
+html[data-has-card-surface="1"] #editor-overlay .mini-card-title,
+html[data-has-card-surface="1"] #editor-overlay .step-text,
+html[data-has-card-surface="1"] #editor-overlay .card-content-preview,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .step-text,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .step-text {
+    color: var(--card-surface-fg, var(--card-fg, inherit)) !important;
+}
+
+html[data-has-card-surface="1"] .mini-card .category-name,
+html[data-has-card-surface="1"] .mini-card .editor-created-date,
+html[data-has-card-surface="1"] .mini-card .editor-note-lines,
+html[data-has-card-surface="1"] #editor-overlay .category-name,
+html[data-has-card-surface="1"] #editor-overlay .editor-created-date,
+html[data-has-card-surface="1"] #editor-overlay .editor-note-lines,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .category-name,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
+html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .category-name,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines {
+    color: var(--card-surface-muted, var(--card-muted, inherit)) !important;
+}
+
+html[data-has-drawer-surface="1"] .file-cabinet {
+    background-image: var(--file-cabinet-surface-image, none);
+}
+
+html[data-has-drawer-surface="1"] .file-cabinet-filed-chip {
+    background-image: var(--file-cabinet-chip-surface-image, none);
+}
+
+/* Folder panels keep the user's own folder material when one is selected. */
+html[data-has-drawer-surface="1"]:is([data-file-cabinet-bg="smooth"], [data-file-cabinet-bg="none"]) .file-cabinet-category {
+    background-image: var(--file-cabinet-category-surface-image, none);
+}
+
+/* ==========================================================================
+   SURFACE REGISTRY — materials addressable by name, usable by ANY theme
+
+   themeSurfaces.js writes data-{desktop,card,drawer}-surface on <html>. The fancy
+   theme presets in js/themeSurfaces.js point at these same ids, so a fancy theme
+   is just a palette plus a surface preset — nothing surface-related is baked into
+   the theme blocks above any more.
+   ========================================================================== */
+html[data-desktop-surface="casual"] {
+    --desktop-surface-image: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.35), transparent 45%), radial-gradient(circle at 80% 70%, rgba(0, 0, 0, 0.03), transparent 40%);
+}
+html[data-desktop-surface="casual-dark"] {
+    --desktop-surface-image: radial-gradient(circle at 18% 12%, rgba(107, 159, 212, 0.06), transparent 42%), radial-gradient(circle at 82% 78%, rgba(0, 0, 0, 0.22), transparent 38%);
+}
+html[data-desktop-surface="wood"] {
+    --desktop-surface-image: radial-gradient(ellipse 80% 60% at 30% 20%, rgba(255, 220, 160, 0.25), transparent 55%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(40, 20, 5, 0.18), transparent 60%), repeating-linear-gradient( 92deg, transparent 0, transparent 3px, rgba(60, 30, 10, 0.06) 3px, rgba(60, 30, 10, 0.06) 4px ), repeating-linear-gradient( 88deg, transparent 0, transparent 7px, rgba(255, 200, 120, 0.04) 7px, rgba(255, 200, 120, 0.04) 8px );
+}
+html[data-desktop-surface="corkboard"] {
+    --desktop-surface-image: radial-gradient(ellipse 90% 70% at 50% 100%, rgba(60, 40, 20, 0.14), transparent 55%), repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.07) 0, rgba(80, 50, 25, 0.07) 1px, transparent 1px, transparent 5px);
+}
+html[data-desktop-surface="slate"] {
+    --desktop-surface-image: radial-gradient(ellipse 70% 50% at 25% 30%, rgba(255, 255, 255, 0.04), transparent 50%), radial-gradient(ellipse 60% 45% at 75% 65%, rgba(255, 255, 255, 0.03), transparent 45%), radial-gradient(ellipse 50% 40% at 50% 80%, rgba(0, 0, 0, 0.08), transparent 50%);
+}
+html[data-desktop-surface="library"] {
+    --desktop-surface-image: radial-gradient(ellipse 60% 50% at 15% 12%, rgba(255, 210, 140, 0.18), transparent 55%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(0, 0, 0, 0.2), transparent 60%), repeating-linear-gradient(92deg, transparent 0, transparent 4px, rgba(0, 0, 0, 0.04) 4px, rgba(0, 0, 0, 0.04) 5px);
+}
+html[data-desktop-surface="parchment"] {
+    --desktop-surface-image: radial-gradient(ellipse 50% 45% at 85% 15%, rgba(255, 180, 80, 0.1), transparent 50%), radial-gradient(ellipse 100% 80% at 50% 100%, rgba(0, 0, 0, 0.22), transparent 60%);
+}
+html[data-desktop-surface="neon"] {
+    --desktop-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 23px, rgba(94, 200, 216, 0.05) 23px, rgba(94, 200, 216, 0.05) 24px), repeating-linear-gradient(90deg, transparent 0, transparent 23px, rgba(94, 200, 216, 0.04) 23px, rgba(94, 200, 216, 0.04) 24px), radial-gradient(ellipse 80% 60% at 50% 100%, rgba(184, 120, 200, 0.08), transparent 55%);
+}
+html[data-desktop-surface="miami"] {
+    --desktop-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 31px, rgba(45, 212, 244, 0.06) 31px, rgba(45, 212, 244, 0.06) 32px), radial-gradient(ellipse 130% 45% at 50% 100%, rgba(45, 212, 244, 0.2), transparent 58%), radial-gradient(ellipse 90% 40% at 50% 88%, rgba(244, 114, 182, 0.16), transparent 52%), linear-gradient(180deg, #1a0a28 0%, #2d1545 38%, #4a2040 72%, #1a2848 100%);
+}
+html[data-desktop-surface="spaceship"] {
+    --desktop-surface-image: repeating-linear-gradient(-11deg, transparent 0, transparent 10px, rgba(255, 255, 255, 0.014) 10px, rgba(255, 255, 255, 0.014) 11px), repeating-linear-gradient(90deg, transparent 0, transparent 47px, rgba(110, 181, 255, 0.03) 47px, rgba(110, 181, 255, 0.03) 48px), radial-gradient(ellipse 55% 40% at 8% 12%, rgba(110, 181, 255, 0.07), transparent 52%), radial-gradient(ellipse 35% 28% at 92% 88%, rgba(232, 146, 42, 0.09), transparent 48%), linear-gradient(180deg, #161c26 0%, #101418 55%, #0e1218 100%);
+}
+html[data-desktop-surface="night-sky"] {
+    --desktop-surface-image: radial-gradient(1px 1px at 17% 33%, rgba(255, 255, 255, 0.35), transparent), radial-gradient(1px 1px at 53% 12%, rgba(255, 255, 255, 0.28), transparent), radial-gradient(1px 1px at 78% 58%, rgba(255, 255, 255, 0.22), transparent), radial-gradient(1px 1px at 31% 78%, rgba(255, 255, 255, 0.3), transparent), radial-gradient(1px 1px at 89% 22%, rgba(255, 255, 255, 0.25), transparent), radial-gradient(ellipse 70% 45% at 65% 12%, rgba(80, 100, 160, 0.18), transparent 58%), radial-gradient(ellipse 100% 70% at 50% 100%, rgba(4, 8, 24, 0.75), transparent 62%), linear-gradient(180deg, #060a16 0%, #0c1838 42%, #142850 68%, #0a1020 100%);
+}
+html[data-desktop-surface="nebula"] {
+    --desktop-surface-image: radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.7), transparent), radial-gradient(1px 1px at 38% 14%, rgba(255, 240, 255, 0.55), transparent), radial-gradient(1px 1px at 58% 48%, rgba(192, 132, 252, 0.55), transparent), radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.65), transparent), radial-gradient(1px 1px at 88% 62%, rgba(103, 232, 249, 0.5), transparent), radial-gradient(1px 1px at 24% 72%, rgba(232, 121, 249, 0.45), transparent), radial-gradient(1px 1px at 46% 88%, rgba(255, 255, 255, 0.4), transparent), radial-gradient(ellipse 70% 55% at 18% 28%, rgba(168, 85, 247, 0.55), transparent 62%), radial-gradient(ellipse 65% 50% at 82% 22%, rgba(236, 72, 153, 0.48), transparent 60%), radial-gradient(ellipse 75% 55% at 55% 68%, rgba(34, 211, 238, 0.42), transparent 62%), radial-gradient(ellipse 50% 40% at 40% 45%, rgba(192, 132, 252, 0.4), transparent 58%), radial-gradient(ellipse 45% 35% at 70% 55%, rgba(244, 114, 182, 0.35), transparent 55%), radial-gradient(ellipse 55% 42% at 30% 78%, rgba(99, 102, 241, 0.38), transparent 58%), radial-gradient(ellipse 100% 70% at 50% 100%, rgba(60, 20, 100, 0.65), transparent 58%), linear-gradient(180deg, #1a0a38 0%, #2a1050 28%, #1e1848 55%, #0c1838 78%, #080414 100%);
+}
+
+[data-card-surface="casual"] {
+    --card-surface-image: linear-gradient(to right, rgba(232, 120, 120, 0.55) 1px, transparent 1px), repeating-linear-gradient( to bottom, transparent 0, transparent calc(1.35rem - 1px), rgba(147, 181, 220, 0.55) calc(1.35rem - 1px), rgba(147, 181, 220, 0.55) 1.35rem );
+    --card-surface-size: 100% 100%, 100% 1.35rem;
+    --card-surface-position: 1.35rem 0, 0 0.55rem;
+    --card-surface-repeat: no-repeat, repeat;
+}
+[data-card-surface="casual-dark"] {
+    --card-surface-image: linear-gradient(to right, rgba(220, 100, 100, 0.42) 1px, transparent 1px), repeating-linear-gradient( to bottom, transparent 0, transparent calc(1.35rem - 1px), rgba(107, 159, 212, 0.22) calc(1.35rem - 1px), rgba(107, 159, 212, 0.22) 1.35rem );
+    --card-surface-size: 100% 100%, 100% 1.35rem;
+    --card-surface-position: 1.35rem 0, 0 0.55rem;
+    --card-surface-repeat: no-repeat, repeat;
+}
+[data-card-surface="wood"] {
+    --card-surface-image: radial-gradient(ellipse 90% 70% at 15% 20%, rgba(255, 248, 220, 0.6), transparent 50%), radial-gradient(ellipse 80% 60% at 85% 80%, rgba(210, 180, 100, 0.15), transparent 45%), linear-gradient(180deg, rgba(255, 250, 230, 0.5) 0%, rgba(235, 210, 150, 0.12) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="corkboard"] {
+    --card-surface-image: radial-gradient(ellipse 85% 65% at 20% 15%, rgba(255, 255, 255, 0.5), transparent 50%), linear-gradient(180deg, rgba(255, 252, 245, 0.4) 0%, rgba(230, 220, 200, 0.1) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="slate"] {
+    --card-surface-image: radial-gradient(ellipse 80% 60% at 10% 10%, rgba(255, 255, 255, 0.06), transparent 45%), linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.06) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="library"] {
+    --card-surface-image: radial-gradient(ellipse 85% 65% at 15% 18%, rgba(255, 252, 240, 0.55), transparent 50%), linear-gradient(180deg, rgba(255, 250, 235, 0.4) 0%, rgba(220, 200, 170, 0.1) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="parchment"] {
+    --card-surface-image: radial-gradient(ellipse 90% 70% at 10% 15%, rgba(255, 245, 220, 0.45), transparent 48%), radial-gradient(ellipse 80% 60% at 90% 85%, rgba(120, 90, 50, 0.12), transparent 45%), linear-gradient(180deg, rgba(240, 225, 180, 0.35) 0%, rgba(180, 150, 100, 0.15) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="miami"] {
+    --card-surface-image: linear-gradient(135deg, rgba(45, 212, 244, 0.06) 0%, transparent 40%, rgba(244, 114, 182, 0.06) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="spaceship"] {
+    --card-surface-image: linear-gradient(180deg, rgba(110, 181, 255, 0.04) 0%, transparent 28%), linear-gradient(180deg, #2a323e 0%, #222830 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="night-sky"] {
+    --card-surface-image: radial-gradient(ellipse 100% 55% at 50% 0%, rgba(200, 220, 255, 0.1), transparent 52%), linear-gradient(180deg, rgba(30, 45, 75, 0.35) 0%, rgba(15, 22, 40, 0.15) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+[data-card-surface="nebula"] {
+    --card-surface-image: radial-gradient(ellipse 90% 50% at 20% 0%, rgba(192, 132, 252, 0.18), transparent 55%), radial-gradient(ellipse 70% 40% at 90% 100%, rgba(232, 121, 249, 0.14), transparent 50%), linear-gradient(135deg, rgba(103, 232, 249, 0.08) 0%, transparent 45%, rgba(192, 132, 252, 0.1) 100%);
+    --card-surface-size: 100% 100%;
+    --card-surface-repeat: no-repeat;
+}
+
+html[data-drawer-surface="wood"] {
+    --file-cabinet-surface-image: repeating-linear-gradient( 90deg, transparent 0, transparent 5px, rgba(0, 0, 0, 0.04) 5px, rgba(0, 0, 0, 0.04) 6px );
+    --file-cabinet-chip-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px );
+    --file-cabinet-category-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 3px, rgba(80, 50, 20, 0.05) 3px, rgba(80, 50, 20, 0.05) 4px );
+}
+html[data-drawer-surface="corkboard"] {
+    --file-cabinet-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
+    --file-cabinet-chip-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(60, 35, 15, 0.08) 0, rgba(60, 35, 15, 0.08) 1px, transparent 1px, transparent 3px);
+    --file-cabinet-category-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
+}
+html[data-drawer-surface="slate"] {
+    --file-cabinet-category-surface-image: none;
+}
+html[data-drawer-surface="library"] {
+    --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 6px, rgba(0, 0, 0, 0.04) 6px, rgba(0, 0, 0, 0.04) 7px);
+    --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
+    --file-cabinet-category-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(0, 0, 0, 0.05) 3px, rgba(0, 0, 0, 0.05) 4px);
+}
+html[data-drawer-surface="parchment"] {
+    --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
+    --file-cabinet-category-surface-image: linear-gradient(180deg, rgba(240, 225, 180, 0.15) 0%, rgba(160, 130, 90, 0.1) 100%);
+}
+html[data-drawer-surface="neon"] {
+    --file-cabinet-category-surface-image: none;
+}
+html[data-drawer-surface="miami"] {
+    --file-cabinet-surface-image: linear-gradient(90deg, rgba(45, 212, 244, 0.04) 0%, rgba(244, 114, 182, 0.04) 100%);
+    --file-cabinet-category-surface-image: none;
+}
+html[data-drawer-surface="spaceship"] {
+    --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 11px, rgba(255, 255, 255, 0.02) 11px, rgba(255, 255, 255, 0.02) 12px);
+    --file-cabinet-category-surface-image: none;
+}
+html[data-drawer-surface="night-sky"] {
+    --file-cabinet-surface-image: radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.06), transparent), radial-gradient(1px 1px at 60% 40%, rgba(255, 255, 255, 0.05), transparent);
+    --file-cabinet-category-surface-image: none;
+}
+html[data-drawer-surface="nebula"] {
+    --file-cabinet-surface-image: radial-gradient(ellipse 80% 60% at 30% 40%, rgba(192, 132, 252, 0.12), transparent), radial-gradient(ellipse 60% 50% at 80% 70%, rgba(232, 121, 249, 0.1), transparent);
+    --file-cabinet-category-surface-image: none;
+}
+

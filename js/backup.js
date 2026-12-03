@@ -752,6 +752,7 @@ export function migrateImportedItem(item) {
         startDateTime: item.startDateTime || '',
         endDateTime: item.endDateTime || '',
         backgroundColor: item.backgroundColor || '',
+        cardSurface: item.cardSurface || '',
         isRecurring: item.isRecurring === true,
         attachments: item.attachments || [],
         planner: item.planner || null,
