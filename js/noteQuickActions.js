@@ -713,13 +713,20 @@ export function renderQuickActions({
     } else {
         const accountGroup = `
             <button type="button" class="btn btn--compact btn--icon" id="btn-media-library" title="Open media library" aria-label="Open media library">${ACTION_ICONS.mediaLibrary}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-backup-manager" title="Backup &amp; transfer" aria-label="Backup and transfer">${ACTION_ICONS.backupManager}</button>
+            <button type="button" class="btn btn--compact btn--icon schedule-export-btn" id="btn-backup-manager" title="Backup &amp; transfer" aria-label="Backup and transfer"><span class="schedule-export-btn__icon">${ACTION_ICONS.backupManager}</span></button>
             <button type="button" class="btn btn--compact btn--icon btn--icon-danger" id="btn-auth-logout" title="Logout" aria-label="Logout">${ACTION_ICONS.logout}</button>
         `;
         zone.innerHTML = `${workspaceGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}${accountGroup}`;
     }
 
     bindQuickActionHandlers(handlers);
+
+    // The tray is rebuilt on every board/login render, which drops the scheduled
+    // backup ring the scheduler injected into #btn-backup-manager. Repaint it on
+    // the fresh button immediately instead of waiting for the next 500ms tick.
+    import('./scheduledBackup.js')
+        .then(({ ScheduledBackup }) => ScheduledBackup.syncButton())
+        .catch(() => {});
 }
 
 function bindQuickActionHandlers(handlers = {}) {

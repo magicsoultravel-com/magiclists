@@ -1,17 +1,22 @@
 /**
- * @module {"owns":"Backup & transfer floating panel: one manager surface for cloud checkpoints, file exports, scheduled backups and imports","related":["cloudBackup.js","scheduledBackup.js","app/services.js","desktopFloatChrome.js","desktopStack.js"],"events":["cloud:status-changed","scheduled:status-changed"]}
+ * @module {"owns":"Backup & transfer floating panel: one manager surface for cloud checkpoints, file exports, scheduled backups and imports","related":["cloudBackup.js","scheduledBackup.js","checkpointPartsUi.js","app/services.js","desktopFloatChrome.js","desktopStack.js"],"events":["cloud:status-changed","scheduled:status-changed"]}
+ *
+ * Compact icon grid, not a wall of text: the ten retired sidebar controls are
+ * one tile each (label under the glyph, full sentence on hover), and the
+ * schedule group hosts its own interval + start/pause/stop + parts controls so
+ * nothing has to be configured in a second popover.
  */
 import { bindFloatResize, mountFloatChrome } from './desktopFloatChrome.js';
 import { raiseDesktopElement } from './desktopStack.js';
 import { escapeAttr, escapeHTML } from './domEscape.js';
 import { ACTION_ICONS, CARD_ICONS } from './icons.js';
+import { bindCheckpointPartsUi, renderCheckpointPartsHtml } from './checkpointPartsUi.js';
 import { showAppToast } from './toast.js';
 
 const PANEL_STORAGE_KEY = 'matrix_backup_panel';
-const DEFAULT_W = 520;
-const DEFAULT_H = 600;
-const MIN_W = 380;
-const MIN_H = 320;
+const DEFAULT_W = 380;
+const MIN_W = 320;
+const MIN_H = 240;
 
 const PROVIDER_LABELS = Object.freeze({
     mega: 'MEGA',
@@ -25,37 +30,46 @@ const STATUS_POLL_MS = 1000;
 /**
  * Every action the manager exposes, grouped for display. Pure data so the
  * renderer, the click router and the tests all read the same list.
+ *
+ * `label` is the terse tile caption; `hint` is the sentence that only shows up
+ * as the tooltip/aria description.
  */
 export const BACKUP_SECTIONS = Object.freeze([
     Object.freeze({
         id: 'cloud',
         title: 'Cloud',
-        description: 'Sync checkpoints with MEGA or a local folder.',
+        kind: 'actions',
+        status: 'cloud',
         actions: Object.freeze([
-            Object.freeze({ id: 'cloud-open', label: 'Cloud backup', hint: 'Connect or manage a cloud drive', icon: 'cloud' }),
-            Object.freeze({ id: 'cloud-export', label: 'Export to cloud', hint: 'Upload a checkpoint now', icon: 'cloudExport' }),
-            Object.freeze({ id: 'cloud-import', label: 'Import from cloud', hint: 'Restore from a cloud checkpoint', icon: 'cloudImport' })
+            Object.freeze({ id: 'cloud-open', label: 'Cloud', hint: 'Connect or manage a cloud drive', icon: 'cloud' }),
+            Object.freeze({ id: 'cloud-export', label: 'Upload', hint: 'Upload a checkpoint to the cloud now', icon: 'cloudExport' }),
+            Object.freeze({ id: 'cloud-import', label: 'Restore', hint: 'Restore from a cloud checkpoint', icon: 'cloudImport' })
         ])
     }),
     Object.freeze({
         id: 'export',
         title: 'Export',
-        description: 'Download this workspace to a file on this device.',
+        kind: 'actions',
         actions: Object.freeze([
-            Object.freeze({ id: 'export-db', label: 'Export backup', hint: 'JSON package of the whole library', icon: 'export' }),
-            Object.freeze({ id: 'export-all', label: 'Export all', hint: 'Workspace plus media archive (ZIP)', icon: 'export' }),
-            Object.freeze({ id: 'export-txt', label: 'Export as TXT', hint: 'Every note as plain text', icon: 'exportTxt' }),
-            Object.freeze({ id: 'schedule', label: 'Scheduled backup', hint: 'Automatic checkpoints on a timer', icon: 'scheduleExport' })
+            Object.freeze({ id: 'export-db', label: 'Backup', hint: 'Download a JSON backup of the whole library', icon: 'export' }),
+            Object.freeze({ id: 'export-all', label: 'Everything', hint: 'Workspace plus media archive (ZIP)', icon: 'archive' }),
+            Object.freeze({ id: 'export-txt', label: 'Text', hint: 'Export every note as plain text', icon: 'exportTxt' })
         ])
+    }),
+    Object.freeze({
+        id: 'schedule',
+        title: 'Schedule',
+        kind: 'schedule',
+        status: 'scheduler'
     }),
     Object.freeze({
         id: 'import',
         title: 'Import',
-        description: 'Restore from a file on this device.',
+        kind: 'actions',
         actions: Object.freeze([
-            Object.freeze({ id: 'import-db', label: 'Import backup', hint: 'Replace the library from a JSON backup', icon: 'importBackup' }),
-            Object.freeze({ id: 'import-all', label: 'Import all', hint: 'Restore a full ZIP archive', icon: 'importAll' }),
-            Object.freeze({ id: 'import-note', label: 'Import note', hint: 'Add a single-note package', icon: 'importNote' })
+            Object.freeze({ id: 'import-db', label: 'Backup', hint: 'Replace the library from a JSON backup', icon: 'importBackup' }),
+            Object.freeze({ id: 'import-all', label: 'Everything', hint: 'Restore a full ZIP archive', icon: 'importAll' }),
+            Object.freeze({ id: 'import-note', label: 'Note', hint: 'Add a single-note package', icon: 'importNote' })
         ])
     })
 ]);
@@ -67,13 +81,14 @@ let appApi = null;
 let deps = null;
 let depsPromise = null;
 let floatChromeBound = false;
+let chromeRendered = false;
 let statusTimerId = null;
 
 function clamp(n, min, max) {
     return Math.min(max, Math.max(min, n));
 }
 
-/** Format a duration for the status chips (compact: "2h 05m", "4m 12s", "9s"). */
+/** Compact duration for the group state line ("2h 05m", "4m 12s", "9s"). */
 function formatDuration(ms) {
     const value = Number(ms);
     const totalSec = Number.isFinite(value) ? Math.max(0, Math.ceil(value / 1000)) : 0;
@@ -90,7 +105,7 @@ function formatDuration(ms) {
 }
 
 /**
- * Human label for the cloud half of the footer.
+ * Human label for the cloud group header — the only place cloud state is shown.
  * @param {{ configured?: boolean, connected?: boolean, provider?: string|null }|null} status
  */
 export function formatCloudStatus(status) {
@@ -100,7 +115,7 @@ export function formatCloudStatus(status) {
 }
 
 /**
- * Human label for the scheduled-backup half of the footer.
+ * Human label for the schedule group header (next run / paused / running).
  * @param {{ enabled?: boolean, paused?: boolean, running?: boolean, remainingMs?: number }|null} status
  */
 export function formatSchedulerStatus(status) {
@@ -108,14 +123,6 @@ export function formatSchedulerStatus(status) {
     if (status.paused) return `Paused · ${formatDuration(status.remainingMs)} left`;
     if (status.running) return 'Backing up…';
     return `Next in ${formatDuration(status.remainingMs)}`;
-}
-
-/**
- * One-line header summary combining both halves.
- * @param {{ cloud?: object|null, scheduler?: object|null }} [status]
- */
-export function buildBackupSummary(status = {}) {
-    return `${formatCloudStatus(status.cloud)} · ${formatSchedulerStatus(status.scheduler)}`;
 }
 
 function isActionGated(actionId, status) {
@@ -196,20 +203,23 @@ function clampPanelPos(x, y, w, h) {
 function applySavedGeometry() {
     if (!panel) return;
     const saved = loadPanelGeom();
-    const w = Number.isFinite(saved.w) ? saved.w : DEFAULT_W;
-    const h = Number.isFinite(saved.h) ? saved.h : DEFAULT_H;
-    const width = clamp(w, MIN_W, window.innerWidth - 16);
-    const height = clamp(h, MIN_H, window.innerHeight - 16);
+    const maxW = Math.max(MIN_W, window.innerWidth - 16);
+    const maxH = Math.max(MIN_H, window.innerHeight - 16);
+    const width = clamp(Number.isFinite(saved.w) ? saved.w : DEFAULT_W, MIN_W, maxW);
+    // No stored height -> let the compact layout size itself; a resize (or a
+    // previous session) stores an explicit height and that wins.
+    const height = Number.isFinite(saved.h) ? clamp(saved.h, MIN_H, maxH) : null;
     const fallbackX = Math.max(16, (window.innerWidth - width) / 2);
-    const fallbackY = Math.max(16, (window.innerHeight - height) / 5);
+    const fallbackY = Math.max(16, (window.innerHeight - (height ?? MIN_H)) / 5);
     const pos = clampPanelPos(
         Number.isFinite(saved.x) ? saved.x : fallbackX,
         Number.isFinite(saved.y) ? saved.y : fallbackY,
         width,
-        height
+        height ?? MIN_H
     );
     panel.style.width = `${width}px`;
-    panel.style.height = `${height}px`;
+    if (height === null) panel.style.removeProperty('height');
+    else panel.style.height = `${height}px`;
     panel.style.left = `${pos.x}px`;
     panel.style.top = `${pos.y}px`;
 }
@@ -230,7 +240,7 @@ const PANEL_DRAG_BLOCK_SEL = [
     'a',
     'label',
     '.btn',
-    '.backup-panel__row',
+    '.backup-panel__tile',
     '.ff-resize',
     '.ff-resize-layer'
 ].join(', ');
@@ -309,72 +319,202 @@ function setupFloatingChrome() {
     floatChromeBound = true;
 }
 
-function buildSectionHtml(section) {
-    const rows = section.actions.map((action) => {
-        const icon = ACTION_ICONS[action.icon] || ACTION_ICONS.export;
-        return `<button type="button" class="backup-panel__row" data-backup-action="${escapeAttr(action.id)}"
-                    title="${escapeAttr(action.hint)}">
-                    <span class="backup-panel__row-icon" aria-hidden="true">${icon}</span>
-                    <span class="backup-panel__row-text">
-                        <span class="backup-panel__row-label">${escapeHTML(action.label)}</span>
-                        <span class="backup-panel__row-hint">${escapeHTML(action.hint)}</span>
-                    </span>
-                </button>`;
-    }).join('');
-    return `<section class="backup-panel__group" data-backup-group="${escapeAttr(section.id)}">
-                <h3 class="backup-panel__group-title">${escapeHTML(section.title)}</h3>
-                <p class="backup-panel__group-desc">${escapeHTML(section.description)}</p>
-                <div class="backup-panel__rows">${rows}</div>
+function tileHtml(action) {
+    const icon = ACTION_ICONS[action.icon] || ACTION_ICONS.export;
+    const label = `${action.label} — ${action.hint}`;
+    return `<button type="button" class="backup-panel__tile" data-backup-action="${escapeAttr(action.id)}"
+                title="${escapeAttr(action.hint)}" aria-label="${escapeAttr(label)}">
+                <span class="backup-panel__tile-icon" aria-hidden="true">${icon}</span>
+                <span class="backup-panel__tile-label">${escapeHTML(action.label)}</span>
+            </button>`;
+}
+
+function groupHeadHtml(section) {
+    const stateHook = section.status
+        ? `\n                <span class="backup-panel__group-state" data-backup-${escapeAttr(section.status)}-state></span>`
+        : '';
+    return `<div class="backup-panel__group-head">
+                <h3 class="backup-panel__group-title">${escapeHTML(section.title)}</h3>${stateHook}
+            </div>`;
+}
+
+/**
+ * The Schedule group owns its controls: interval, transport (start/pause/stop)
+ * and the checkpoint parts, so the timer is configured on this page.
+ */
+function scheduleGroupHtml(section) {
+    return `<section class="backup-panel__group backup-panel__group--schedule" data-backup-group="${escapeAttr(section.id)}">
+                ${groupHeadHtml(section)}
+                <div class="backup-panel__schedule">
+                    <label class="backup-panel__every" title="Interval between automatic checkpoints">
+                        <span class="backup-panel__every-label">every</span>
+                        <input type="number" class="backup-panel__amount" data-schedule-amount
+                            min="1" max="99" step="1" inputmode="numeric" aria-label="Interval amount">
+                        <select class="backup-panel__unit" data-schedule-unit aria-label="Interval unit">
+                            <option value="minutes">min</option>
+                            <option value="hours">hours</option>
+                        </select>
+                    </label>
+                    <div class="backup-panel__mini-row">
+                        <button type="button" class="backup-panel__mini" data-backup-schedule-action="toggle"
+                            title="Start automatic backup" aria-label="Start automatic backup"></button>
+                        <button type="button" class="backup-panel__mini" data-backup-schedule-action="stop"
+                            title="Stop automatic backup" aria-label="Stop automatic backup"></button>
+                        <button type="button" class="backup-panel__mini" data-backup-parts-toggle
+                            title="What goes into a checkpoint" aria-label="What goes into a checkpoint"
+                            aria-expanded="false"></button>
+                    </div>
+                </div>
+                <div class="backup-panel__parts is-hidden" data-backup-parts></div>
             </section>`;
 }
 
-function applyStatus(status) {
+function sectionHtml(section) {
+    if (section.kind === 'schedule') return scheduleGroupHtml(section);
+    const tiles = section.actions.map((action) => tileHtml(action)).join('');
+    return `<section class="backup-panel__group" data-backup-group="${escapeAttr(section.id)}">
+                ${groupHeadHtml(section)}
+                <div class="backup-panel__tiles">${tiles}</div>
+            </section>`;
+}
+
+/**
+ * Repaint state only — never rebuilds markup, so a half-typed interval or an
+ * expanded parts section survives every status tick.
+ * @param {{ cloud?: object|null, scheduler?: object|null }} [status]
+ */
+function applyStatus(status = readStatus()) {
     if (!panel) return;
-    const summary = panel.querySelector('[data-backup-summary]');
-    if (summary) summary.textContent = buildBackupSummary(status);
+
     const cloudState = panel.querySelector('[data-backup-cloud-state]');
     if (cloudState) cloudState.textContent = formatCloudStatus(status.cloud);
-    const scheduleState = panel.querySelector('[data-backup-schedule-state]');
+    const scheduleState = panel.querySelector('[data-backup-scheduler-state]');
     if (scheduleState) scheduleState.textContent = formatSchedulerStatus(status.scheduler);
-    panel.querySelectorAll('[data-backup-action]').forEach((row) => {
-        const gated = isActionGated(row.dataset.backupAction, status);
-        row.disabled = gated;
-        row.classList.toggle('is-disabled', gated);
+
+    const scheduler = status.scheduler || {};
+    const amountInput = panel.querySelector('[data-schedule-amount]');
+    if (amountInput && document.activeElement !== amountInput && Number.isFinite(Number(scheduler.amount))) {
+        const next = String(scheduler.amount);
+        if (amountInput.value !== next) amountInput.value = next;
+    }
+    const unitSelect = panel.querySelector('[data-schedule-unit]');
+    if (unitSelect && scheduler.unit && unitSelect.value !== scheduler.unit) {
+        unitSelect.value = scheduler.unit;
+    }
+
+    const enabled = !!scheduler.enabled;
+    const paused = enabled && !!scheduler.paused;
+    const toggleBtn = panel.querySelector('[data-backup-schedule-action="toggle"]');
+    if (toggleBtn) {
+        const title = !enabled
+            ? 'Start automatic backup'
+            : (paused ? 'Resume automatic backup' : 'Pause automatic backup');
+        if (toggleBtn.dataset.title !== title) {
+            toggleBtn.innerHTML = !enabled || paused ? ACTION_ICONS.play : ACTION_ICONS.pause;
+            toggleBtn.dataset.title = title;
+        }
+        toggleBtn.title = title;
+        toggleBtn.setAttribute('aria-label', title);
+        toggleBtn.setAttribute('aria-pressed', enabled && !paused ? 'true' : 'false');
+        toggleBtn.classList.toggle('is-active', enabled && !paused);
+    }
+    const stopBtn = panel.querySelector('[data-backup-schedule-action="stop"]');
+    if (stopBtn) {
+        stopBtn.disabled = !enabled;
+        stopBtn.classList.toggle('is-disabled', !enabled);
+    }
+
+    panel.querySelectorAll('[data-backup-action]').forEach((tile) => {
+        const gated = isActionGated(tile.dataset.backupAction, status);
+        tile.disabled = gated;
+        tile.classList.toggle('is-disabled', gated);
     });
 }
 
 function renderChrome() {
-    if (!panel) return;
-    const status = readStatus();
+    if (!panel || chromeRendered) return;
     const header = panel.querySelector('[data-backup-header]');
     if (header) {
-        header.innerHTML = `
-            <h2 class="backup-panel__title">Backup &amp; transfer</h2>
-            <p class="backup-panel__summary" data-backup-summary></p>
-        `;
+        header.innerHTML = '<h2 class="backup-panel__title">Backup</h2>';
     }
     const body = panel.querySelector('[data-backup-body]');
     if (body) {
-        body.innerHTML = BACKUP_SECTIONS.map((section) => buildSectionHtml(section)).join('');
-    }
-    const footer = panel.querySelector('[data-backup-footer]');
-    if (footer) {
-        footer.innerHTML = `
-            <span class="backup-panel__chip">
-                <span class="backup-panel__chip-label">Cloud</span>
-                <span class="backup-panel__chip-value" data-backup-cloud-state></span>
-            </span>
-            <span class="backup-panel__chip">
-                <span class="backup-panel__chip-label">Auto</span>
-                <span class="backup-panel__chip-value" data-backup-schedule-state></span>
-            </span>
-        `;
+        body.innerHTML = BACKUP_SECTIONS.map((section) => sectionHtml(section)).join('');
     }
     const drag = panel.querySelector('[data-backup-drag]');
     if (drag) drag.innerHTML = CARD_ICONS.drag;
     const closeBtn = panel.querySelector('[data-backup-close]');
     if (closeBtn) closeBtn.innerHTML = CARD_ICONS.close;
-    applyStatus(status);
+    const stopBtn = panel.querySelector('[data-backup-schedule-action="stop"]');
+    if (stopBtn) stopBtn.innerHTML = ACTION_ICONS.stop;
+    const partsBtn = panel.querySelector('[data-backup-parts-toggle]');
+    if (partsBtn) partsBtn.innerHTML = ACTION_ICONS.sliders;
+    chromeRendered = true;
+    applyStatus();
+}
+
+function partsRoot() {
+    return panel?.querySelector('[data-backup-parts]') || null;
+}
+
+/** Render the NOTES/BOARD/CANVAS/MEDIA + tag controls inside the schedule group. */
+function renderParts() {
+    const host = partsRoot();
+    const scheduler = deps?.ScheduledBackup;
+    if (!host || !scheduler) return;
+    host.innerHTML = `${renderCheckpointPartsHtml(scheduler.getConfig(), {
+        includeTag: true,
+        checkpointHint: ''
+    })}<p class="backup-panel__parts-hint">Restore checkpoints oldest → newest.</p>`;
+    bindCheckpointPartsUi(host, {
+        readConfig: () => scheduler.getConfig(),
+        writeConfig: (config) => scheduler.saveConfig(config),
+        onRerender: () => renderParts()
+    });
+}
+
+/** Re-render the parts only while they are on screen (fingerprints moved). */
+function syncParts() {
+    const host = partsRoot();
+    if (!host || host.classList.contains('is-hidden')) return;
+    renderParts();
+}
+
+function toggleParts(btn) {
+    const host = partsRoot();
+    if (!host) return;
+    const hidden = host.classList.toggle('is-hidden');
+    btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+    if (!hidden) renderParts();
+}
+
+/** Cloud popovers are fixed at z-index 343; a raised panel could outrank them. */
+function raiseCloudPopover() {
+    const popover = document.querySelector('.cloud-popover');
+    if (popover && !popover.classList.contains('is-hidden')) raiseDesktopElement(popover);
+}
+
+async function runScheduleAction(action) {
+    const loaded = await loadDeps();
+    const scheduler = loaded?.ScheduledBackup;
+    if (!scheduler) return;
+    if (action === 'toggle') {
+        const state = scheduler.getStatus();
+        if (!state.enabled) scheduler.start(panel);
+        else if (state.paused) scheduler.resume();
+        else scheduler.pause();
+    } else if (action === 'stop') {
+        scheduler.stop();
+    }
+    applyStatus(readStatus());
+    syncParts();
+}
+
+async function saveInterval(patch) {
+    const loaded = await loadDeps();
+    if (!loaded?.ScheduledBackup) return;
+    loaded.ScheduledBackup.setIntervalConfig(patch);
+    applyStatus(readStatus());
 }
 
 async function runAction(actionId, anchor) {
@@ -403,20 +543,19 @@ async function runAction(actionId, anchor) {
         showAppToast('Backup tools unavailable');
         return;
     }
-    const { CloudBackup, ScheduledBackup } = loaded;
+    const { CloudBackup } = loaded;
 
     switch (actionId) {
         case 'cloud-open':
             CloudBackup.handleCloudClick(anchor);
+            raiseCloudPopover();
             break;
         case 'cloud-export':
             await CloudBackup.exportCheckpoint(anchor);
             break;
         case 'cloud-import':
             CloudBackup.handleImportClick(anchor);
-            break;
-        case 'schedule':
-            ScheduledBackup.handleClick(anchor);
+            raiseCloudPopover();
             break;
         case 'export-db':
             await appApi?.executeDataBackupExport?.({ anchor });
@@ -448,8 +587,8 @@ export const ExportImportOverlay = {
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape' || !this.isOpen()) return;
-            // Let the cloud/scheduler popovers opened from this panel close first.
-            if (e.target?.closest?.('.cloud-popover, .schedule-export-popover')) return;
+            // Let the cloud popover opened from this panel close first.
+            if (e.target?.closest?.('.cloud-popover')) return;
             e.preventDefault();
             this.close();
         });
@@ -472,21 +611,44 @@ export const ExportImportOverlay = {
         });
 
         // Cloud/scheduler modules are imported lazily; repaint once they land so
-        // the footer chips show the real state on the first open.
+        // the group headers show the real state without a full re-render.
         void loadDeps().then(() => {
             if (!panel) return;
-            renderChrome();
+            applyStatus(readStatus());
+            syncParts();
         });
     },
 
     bindChrome() {
         if (!panel) return;
         panel.querySelector('[data-backup-close]')?.addEventListener('click', () => this.close());
-        panel.querySelector('[data-backup-body]')?.addEventListener('click', (e) => {
-            const row = e.target.closest?.('[data-backup-action]');
-            if (!row || !panel.contains(row) || row.disabled) return;
-            e.preventDefault();
-            void runAction(row.dataset.backupAction, row);
+        const body = panel.querySelector('[data-backup-body]');
+        body?.addEventListener('click', (e) => {
+            const tile = e.target.closest?.('[data-backup-action]');
+            if (tile && panel.contains(tile) && !tile.disabled) {
+                e.preventDefault();
+                void runAction(tile.dataset.backupAction, tile);
+                return;
+            }
+            const scheduled = e.target.closest?.('[data-backup-schedule-action]');
+            if (scheduled && panel.contains(scheduled) && !scheduled.disabled) {
+                e.preventDefault();
+                void runScheduleAction(scheduled.dataset.backupScheduleAction);
+                return;
+            }
+            const partsToggle = e.target.closest?.('[data-backup-parts-toggle]');
+            if (partsToggle && panel.contains(partsToggle)) {
+                e.preventDefault();
+                toggleParts(partsToggle);
+            }
+        });
+        body?.addEventListener('change', (e) => {
+            const target = e.target;
+            if (target?.matches?.('[data-schedule-amount]')) {
+                void saveInterval({ amount: target.value });
+            } else if (target?.matches?.('[data-schedule-unit]')) {
+                void saveInterval({ unit: target.value });
+            }
         });
     },
 
@@ -516,9 +678,11 @@ export const ExportImportOverlay = {
 
     refresh() {
         renderChrome();
+        applyStatus(readStatus());
+        syncParts();
     },
 
-    /** Keep the countdown chips honest while the panel sits open. */
+    /** Keep the group headers honest while the panel sits open. */
     startStatusTimer() {
         this.stopStatusTimer();
         statusTimerId = window.setInterval(() => {

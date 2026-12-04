@@ -320,7 +320,7 @@ export const CloudBackup = {
                 : 'Connect cloud first (Cloud icon)';
         });
 
-        // The manager panel chips mirror this state (sidebar buttons are gone).
+        // The backup manager tiles mirror this state (the old sidebar buttons are gone).
         this.notifyStatus();
     },
 

@@ -1,11 +1,6 @@
-/** @module {"owns":"scheduled JSON/TXT/board/canvas/media auto-export timer and popover", "related":["backup.js","mediaBackup.js","app.js","noteQuickActions.js"]} */
-import { ACTION_ICONS, CARD_ICONS } from './icons.js';
-import { positionPopoverBelowAnchor } from './popoverPosition.js';
+/** @module {"owns":"scheduled JSON/TXT/board/canvas/media auto-export timer (settings UI lives in exportImportOverlay.js)", "related":["backup.js","mediaBackup.js","app.js","exportImportOverlay.js","scheduleRingButton.js"]} */
+import { syncScheduleRingButton } from './scheduleRingButton.js';
 import {
-    readLastLocalExportAt,
-    readLastLocalTxtExportAt,
-    readLastMediaMetaExportAt,
-    readLastMediaZipExportAt,
     txtExportFilename,
     writeLastLocalExportAt,
     writeLastLocalTxtExportAt,
@@ -30,15 +25,10 @@ import {
     clampAmount,
     normalizeConfig
 } from './scheduledBackupConfig.js';
-import {
-    bindCheckpointPartsUi,
-    readCheckpointPartsFromUi,
-    renderCheckpointPartsHtml
-} from './checkpointPartsUi.js';
+import { readCheckpointPartsFromUi } from './checkpointPartsUi.js';
 
 const STORAGE_KEY = 'matrix_scheduled_export';
 const DEFAULT_TITLE = 'Scheduled backup';
-const RING_CIRCUMFERENCE = 2 * Math.PI * 11;
 
 // Last {enabled,paused} pair broadcast to observers, so the 500ms tick does not
 // spam the backup manager panel while the countdown runs.
@@ -126,18 +116,9 @@ function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function escapeAttr(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;');
-}
-
 export const ScheduledBackup = {
     getItems: () => [],
     getLoggedIn: () => true,
-    panel: null,
-    anchor: null,
     tickId: null,
     busy: false,
 
@@ -149,7 +130,6 @@ export const ScheduledBackup = {
         window.addEventListener('storage', (event) => {
             if (event.key === STORAGE_KEY) {
                 this.syncButton();
-                this.refreshOpenStatus();
             }
         });
         this.resumeFromStorage();
@@ -176,196 +156,48 @@ export const ScheduledBackup = {
         this.syncButton();
     },
 
-    handleClick(anchor) {
-        const btn = anchor || document.getElementById('btn-schedule-export');
-        if (!btn) return;
-        if (this.panel && !this.panel.classList.contains('is-hidden') && this.anchor === btn) {
-            this.close();
-            return;
-        }
-        this.open(btn);
+    /**
+     * Interval amount shown by the backup manager's Schedule group.
+     * @param {Element|null} [scope] element hosting the `[data-schedule-amount]` input
+     * @returns {number|null} null when the surface does not render the input
+     */
+    readAmountFromUi(scope = null) {
+        const input = scope?.querySelector?.('[data-schedule-amount]');
+        return input ? clampAmount(input.value, { allowZero: false }) : null;
     },
 
-    ensurePanel() {
-        if (this.panel) return this.panel;
-        const panel = document.createElement('div');
-        panel.className = 'schedule-export-popover clock-style-popover is-hidden';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', 'Scheduled backup');
-        panel.innerHTML = `
-            <div class="schedule-export-popover__header">
-                <span class="schedule-export-popover__title">Scheduled backup</span>
-                <button type="button" class="card-act schedule-export-popover__close" data-schedule-close title="Close" aria-label="Close">${CARD_ICONS.close}</button>
-            </div>
-            <div class="schedule-export-popover__body" data-schedule-body></div>
-        `;
-        document.body.appendChild(panel);
-        panel.querySelector('[data-schedule-close]')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.close();
-        });
-        this.panel = panel;
-        return panel;
+    /**
+     * Fold the part toggles (NOTES/BOARD/CANVAS/MEDIA/tag) of `scope` into a
+     * config. Missing checkboxes are left untouched, so a compact surface that
+     * does not render them never clobbers the stored selection.
+     * @param {object} config
+     * @param {Element|null} [scope]
+     */
+    persistUiTargets(config, scope = null) {
+        return readCheckpointPartsFromUi(scope || document, config);
     },
 
-    open(anchor) {
-        this.anchor = anchor;
-        const panel = this.ensurePanel();
-        this.renderBody();
-        panel.classList.remove('is-hidden');
-        positionPopoverBelowAnchor(panel, anchor);
-        this.bindDismiss();
-        anchor.setAttribute('aria-expanded', 'true');
-    },
-
-    close() {
-        if (this.panel) this.panel.classList.add('is-hidden');
-        this.unbindDismiss();
-        this.anchor?.setAttribute('aria-expanded', 'false');
-        this.anchor = null;
-    },
-
-    bindDismiss() {
-        this.unbindDismiss();
-        this.outsideHandler = (e) => {
-            if (!this.panel || this.panel.classList.contains('is-hidden')) return;
-            if (this.panel.contains(e.target)) return;
-            if (this.anchor?.contains(e.target)) return;
-            this.close();
-        };
-        this.keyHandler = (e) => {
-            if (e.key === 'Escape') this.close();
-        };
-        document.addEventListener('mousedown', this.outsideHandler);
-        document.addEventListener('keydown', this.keyHandler);
-    },
-
-    unbindDismiss() {
-        if (this.outsideHandler) {
-            document.removeEventListener('mousedown', this.outsideHandler);
-            this.outsideHandler = null;
-        }
-        if (this.keyHandler) {
-            document.removeEventListener('keydown', this.keyHandler);
-            this.keyHandler = null;
-        }
-    },
-
-    renderBody() {
-        const body = this.panel?.querySelector('[data-schedule-body]');
-        if (!body) return;
-        const config = readConfig();
-        const remaining = this.getRemainingMs(config);
-        const statusLine = config.enabled
-            ? (config.paused
-                ? `Paused · ${formatRemaining(remaining)} left`
-                : `Running · ${formatRemaining(remaining)} left`)
-            : 'Off';
-
-        const jsonLast = readLastLocalExportAt();
-        const txtLast = readLastLocalTxtExportAt();
-        const metaLast = readLastMediaMetaExportAt();
-        const zipLast = readLastMediaZipExportAt();
-
-        body.innerHTML = `
-            <div class="schedule-export-popover__field">
-                <span class="schedule-export-popover__label">Interval</span>
-                <div class="schedule-export-popover__interval">
-                    <input type="range" min="0" max="99" value="${escapeAttr(config.amount)}" data-schedule-amount aria-label="Interval amount">
-                    <span class="schedule-export-popover__amount" data-schedule-amount-label>${escapeAttr(config.amount)}</span>
-                    <select class="schedule-export-popover__unit" data-schedule-unit aria-label="Interval unit">
-                        <option value="minutes"${config.unit === 'minutes' ? ' selected' : ''}>minutes</option>
-                        <option value="hours"${config.unit === 'hours' ? ' selected' : ''}>hours</option>
-                    </select>
-                </div>
-            </div>
-            <p class="schedule-export-popover__meta" data-schedule-status>${escapeAttr(statusLine)}</p>
-            ${renderCheckpointPartsHtml(config, {
-                jsonLast,
-                txtLast,
-                metaLast,
-                zipLast,
-                includeTag: true
-            })}
-            <div class="schedule-export-popover__actions">
-                ${config.enabled
-                    ? `
-                        <button type="button" class="btn btn--compact" data-schedule-toggle-pause>${config.paused ? 'Resume' : 'Pause'}</button>
-                        <button type="button" class="btn btn--compact" data-schedule-stop>Stop</button>
-                    `
-                    : `<button type="button" class="btn btn--compact" data-schedule-start>Start</button>`}
-            </div>
-        `;
-
-        bindCheckpointPartsUi(body, {
-            readConfig,
-            writeConfig,
-            onRerender: () => this.renderBody(),
-            includeTag: true
-        });
-
-        const amountInput = body.querySelector('[data-schedule-amount]');
-        const amountLabel = body.querySelector('[data-schedule-amount-label]');
-        amountInput?.addEventListener('input', () => {
-            const display = clampAmount(amountInput.value, { allowZero: true });
-            if (amountLabel) amountLabel.textContent = String(display);
-            const next = readConfig();
-            next.amount = display;
-            if (next.enabled && !next.paused) {
-                next.amount = clampAmount(display, { allowZero: false });
-                next.nextDueAt = Date.now() + intervalMs(next);
-                if (amountLabel) amountLabel.textContent = String(next.amount);
-                if (amountInput) amountInput.value = String(next.amount);
-            }
-            writeConfig(next);
-            this.syncButton();
-        });
-
-        body.querySelector('[data-schedule-unit]')?.addEventListener('change', (e) => {
-            const next = readConfig();
-            next.unit = e.target.value === 'hours' ? 'hours' : 'minutes';
-            if (next.enabled && !next.paused) {
-                next.nextDueAt = Date.now() + intervalMs(next);
-            }
-            writeConfig(next);
-            this.syncButton();
-            this.renderBody();
-        });
-
-        body.querySelector('[data-schedule-start]')?.addEventListener('click', () => this.start());
-        body.querySelector('[data-schedule-toggle-pause]')?.addEventListener('click', () => {
-            const cfg = readConfig();
-            if (cfg.paused) this.resume();
-            else this.pause();
-        });
-        body.querySelector('[data-schedule-stop]')?.addEventListener('click', () => this.stop());
-    },
-
-    readAmountFromUi() {
-        const input = this.panel?.querySelector('[data-schedule-amount]');
-        return clampAmount(input?.value, { allowZero: false });
-    },
-
-    persistUiTargets(config) {
-        return readCheckpointPartsFromUi(this.panel || document, config);
-    },
-
-    start() {
-        const config = this.persistUiTargets(readConfig());
+    /**
+     * Start (or restart) the timer, reading interval + parts from `scope` (the
+     * backup manager panel that hosts the controls).
+     * @param {Element|null} [scope]
+     */
+    start(scope = null) {
+        const config = this.persistUiTargets(readConfig(), scope);
         if (!config.notes.enabled && !config.media.enabled && !config.board.enabled && !config.canvas.enabled) {
             return;
         }
         config.enabled = true;
         config.paused = false;
-        config.amount = this.readAmountFromUi();
-        const unitEl = this.panel?.querySelector('[data-schedule-unit]');
+        const amount = this.readAmountFromUi(scope);
+        if (amount !== null) config.amount = amount;
+        const unitEl = scope?.querySelector?.('[data-schedule-unit]');
         if (unitEl) config.unit = unitEl.value === 'hours' ? 'hours' : 'minutes';
         config.remainingMsWhenPaused = null;
         config.nextDueAt = Date.now() + intervalMs(config);
         writeConfig(config);
         this.startTick();
         this.syncButton();
-        this.renderBody();
     },
 
     pause() {
@@ -376,7 +208,6 @@ export const ScheduledBackup = {
         writeConfig(config);
         this.stopTick();
         this.syncButton();
-        this.renderBody();
     },
 
     resume() {
@@ -391,7 +222,6 @@ export const ScheduledBackup = {
         writeConfig(config);
         this.startTick();
         this.syncButton();
-        this.renderBody();
     },
 
     stop() {
@@ -403,7 +233,6 @@ export const ScheduledBackup = {
         writeConfig(config);
         this.stopTick();
         this.syncButton();
-        this.renderBody();
     },
 
     getRemainingMs(config = readConfig()) {
@@ -416,7 +245,7 @@ export const ScheduledBackup = {
     },
 
     /**
-     * Read-only snapshot for the backup manager panel footer chip.
+     * Read-only snapshot for the backup manager Schedule group.
      * @returns {{ enabled: boolean, paused: boolean, running: boolean, remainingMs: number, amount: number, unit: string }}
      */
     getStatus() {
@@ -433,7 +262,42 @@ export const ScheduledBackup = {
         };
     },
 
-    /** Broadcast the armed/paused state, but only when it actually changes. */
+    /**
+     * Normalized config for surfaces that render the same settings (the backup
+     * manager's Schedule group). Read-only snapshot — do not mutate.
+     * @returns {object}
+     */
+    getConfig() {
+        return readConfig();
+    },
+
+    /**
+     * Persist a whole config (validated/normalized) and repaint observers.
+     * Used by the checkpoint-parts toggles rendered outside the popover.
+     * @param {object} config
+     */
+    saveConfig(config) {
+        writeConfig(config);
+        this.syncButton();
+        return readConfig();
+    },
+
+    /**
+     * Update just the interval from an external surface, re-arming the
+     * countdown when the timer is running so the change takes effect now.
+     * @param {{ amount?: number|string, unit?: string }} [patch]
+     */
+    setIntervalConfig({ amount, unit } = {}) {
+        const next = readConfig();
+        if (amount !== undefined) next.amount = clampAmount(amount, { allowZero: false });
+        if (unit === 'hours' || unit === 'minutes') next.unit = unit;
+        if (next.enabled && !next.paused) next.nextDueAt = Date.now() + intervalMs(next);
+        writeConfig(next);
+        this.syncButton();
+        return readConfig();
+    },
+
+
     notifyStatus(config = readConfig()) {
         const signature = `${config.enabled ? 1 : 0}:${config.paused ? 1 : 0}`;
         if (signature === lastStatusSignature) return;
@@ -462,7 +326,6 @@ export const ScheduledBackup = {
         const config = readConfig();
         if (!config.enabled || config.paused || !this.getLoggedIn()) {
             this.syncButton();
-            this.refreshOpenStatus();
             return;
         }
         if (Number.isFinite(config.nextDueAt) && Date.now() >= config.nextDueAt) {
@@ -470,27 +333,12 @@ export const ScheduledBackup = {
             // finalizes (nextDueAt already advanced) or its lease expires.
             if (isClaimActive(config.runningClaim)) {
                 this.syncButton();
-                this.refreshOpenStatus();
                 return;
             }
             this.claimAndFire(config);
             return;
         }
         this.syncButton();
-        this.refreshOpenStatus();
-    },
-
-    refreshOpenStatus() {
-        if (!this.panel || this.panel.classList.contains('is-hidden')) return;
-        const status = this.panel.querySelector('[data-schedule-status]');
-        if (!status) return;
-        const config = readConfig();
-        const remaining = this.getRemainingMs(config);
-        status.textContent = config.enabled
-            ? (config.paused
-                ? `Paused · ${formatRemaining(remaining)} left`
-                : `Running · ${formatRemaining(remaining)} left`)
-            : 'Off';
     },
 
     /**
@@ -549,9 +397,6 @@ export const ScheduledBackup = {
         } finally {
             this.busy = false;
             this.syncButton();
-            if (this.panel && !this.panel.classList.contains('is-hidden')) {
-                this.renderBody();
-            }
         }
     },
 
@@ -612,54 +457,42 @@ export const ScheduledBackup = {
         });
     },
 
+    /**
+     * Paint the tray button that carries the schedule state.
+     *
+     * Two hosts, same ring: the legacy standalone `#btn-schedule-export` still
+     * owns its markup, and the current `#btn-backup-manager` (one button for the
+     * whole backup cluster) gets the ring layered over the manager glyph while
+     * a schedule is armed — the icon keeps the old at-a-glance countdown.
+     */
     syncButton() {
         const config = readConfig();
-        // Observers (backup manager chip) need this even with no sidebar ring.
+        // Observers (backup manager footer/group) need this even with no ring.
         this.notifyStatus(config);
 
-        const btn = document.getElementById('btn-schedule-export');
+        const legacy = document.getElementById('btn-schedule-export');
+        const btn = legacy || document.getElementById('btn-backup-manager');
         if (!btn) return;
 
         const armed = !!config.enabled;
         const paused = armed && !!config.paused;
+        const running = armed && !paused && isClaimActive(config.runningClaim);
         const remaining = this.getRemainingMs(config);
         const total = intervalMs(config);
         const progress = armed && total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0;
+        const remainingLabel = formatRemaining(remaining);
+        const stateLabel = paused
+            ? `paused · ${remainingLabel} left`
+            : (running ? 'backing up…' : `auto in ${remainingLabel}`);
 
-        btn.classList.toggle('is-armed', armed);
-        btn.classList.toggle('is-paused', paused);
-        btn.style.setProperty('--schedule-progress', String(progress));
-
-        if (!btn.querySelector('.schedule-export-btn__ring')) {
-            btn.innerHTML = `
-                <svg class="schedule-export-btn__ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle class="schedule-export-btn__ring-track" cx="12" cy="12" r="11" fill="none" stroke-width="2"/>
-                    <circle class="schedule-export-btn__ring-progress" cx="12" cy="12" r="11" fill="none" stroke-width="2"
-                        stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="0" transform="rotate(-90 12 12)"/>
-                </svg>
-                <span class="schedule-export-btn__icon">${ACTION_ICONS.scheduleExport}</span>
-            `;
+        if (legacy) {
+            const title = armed ? `${DEFAULT_TITLE} ${stateLabel}` : DEFAULT_TITLE;
+            syncScheduleRingButton(btn, { armed, paused, progress, title, ariaLabel: title }, { variant: 'icon' });
+            return;
         }
 
-        const progressCircle = btn.querySelector('.schedule-export-btn__ring-progress');
-        if (progressCircle) {
-            const offset = RING_CIRCUMFERENCE * (1 - progress);
-            progressCircle.setAttribute('stroke-dashoffset', String(offset));
-            progressCircle.style.opacity = armed ? '1' : '0';
-        }
-
-        if (armed) {
-            const backingUp = isClaimActive(config.runningClaim);
-            const label = paused
-                ? `Scheduled backup paused · ${formatRemaining(remaining)} left`
-                : (backingUp
-                    ? 'Scheduled backup running…'
-                    : `Auto backup in ${formatRemaining(remaining)}`);
-            btn.title = label;
-            btn.setAttribute('aria-label', label);
-        } else {
-            btn.title = DEFAULT_TITLE;
-            btn.setAttribute('aria-label', DEFAULT_TITLE);
-        }
+        const title = armed ? `Backup & transfer · ${stateLabel}` : 'Backup & transfer';
+        const ariaLabel = armed ? `Backup and transfer · ${stateLabel}` : 'Backup and transfer';
+        syncScheduleRingButton(btn, { armed, paused, progress, title, ariaLabel }, { variant: 'manager' });
     }
 };

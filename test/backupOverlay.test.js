@@ -1,8 +1,8 @@
 // test/backupOverlay.test.js
-// Guard for the "Backup & transfer" manager's pure model: the action list the
+// Guard for the "Backup & transfer" manager's pure model: the tile catalogue the
 // panel renders/routes, and the status formatters that replaced the ten sidebar
-// buttons' inline labels. No DOM here — the panel itself is smoke-tested by
-// test/noteQuickActionsBind.test.js.
+// buttons' inline labels. No DOM here — the ring painter is covered by
+// test/scheduleRingButton.test.js.
 // Run with: npm test
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,13 +11,15 @@ import path from 'node:path';
 
 import {
     BACKUP_SECTIONS,
-    buildBackupSummary,
     formatCloudStatus,
     formatSchedulerStatus
 } from '../js/exportImportOverlay.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const overlaySrc = fs.readFileSync(path.join(ROOT, 'js/exportImportOverlay.js'), 'utf8');
+const scheduledSrc = fs.readFileSync(path.join(ROOT, 'js/scheduledBackup.js'), 'utf8');
+const quickActionsSrc = fs.readFileSync(path.join(ROOT, 'js/noteQuickActions.js'), 'utf8');
 
 const EXPECTED_ACTIONS = [
     'cloud-open',
@@ -26,18 +28,17 @@ const EXPECTED_ACTIONS = [
     'export-db',
     'export-all',
     'export-txt',
-    'schedule',
     'import-db',
     'import-all',
     'import-note'
 ];
 
 function allActions() {
-    return BACKUP_SECTIONS.flatMap((section) => section.actions);
+    return BACKUP_SECTIONS.flatMap((section) => section.actions || []);
 }
 
 describe('backup manager · action catalogue', () => {
-    it('groups every retired sidebar control exactly once', () => {
+    it('keeps every retired sidebar control as exactly one tile', () => {
         const ids = allActions().map((action) => action.id).sort();
         assert.deepEqual(ids, [...EXPECTED_ACTIONS].sort());
     });
@@ -47,16 +48,35 @@ describe('backup manager · action catalogue', () => {
         assert.equal(new Set(ids).size, ids.length);
     });
 
-    it('gives every action a label, hint and icon name', () => {
+    it('gives every tile a short label, a hover hint and an icon name', () => {
         for (const action of allActions()) {
             assert.ok(action.label, `missing label for ${action.id}`);
             assert.ok(action.hint, `missing hint for ${action.id}`);
             assert.ok(action.icon, `missing icon for ${action.id}`);
+            // The panel is an icon grid — long captions are the thing we removed.
+            assert.ok(action.label.length <= 12, `${action.id} label is not terse: ${action.label}`);
+            assert.ok(action.hint.length > action.label.length, `${action.id} hint must explain more than the label`);
         }
     });
 
-    it('exposes cloud, export and import sections in that order', () => {
-        assert.deepEqual(BACKUP_SECTIONS.map((s) => s.id), ['cloud', 'export', 'import']);
+    it('exposes cloud, export, schedule and import groups in that order', () => {
+        assert.deepEqual(BACKUP_SECTIONS.map((s) => s.id), ['cloud', 'export', 'schedule', 'import']);
+    });
+
+    it('gives the schedule its own group with no tile of its own', () => {
+        const schedule = BACKUP_SECTIONS.find((section) => section.id === 'schedule');
+        assert.equal(schedule.kind, 'schedule');
+        assert.equal(schedule.actions, undefined);
+    });
+
+    it('renders each group state once (no duplicated header/footer echo)', () => {
+        const stateHooks = BACKUP_SECTIONS
+            .map((section) => section.status)
+            .filter(Boolean)
+            .sort();
+        assert.deepEqual(stateHooks, ['cloud', 'scheduler']);
+        assert.doesNotMatch(overlaySrc, /data-backup-summary/, 'header summary was removed');
+        assert.doesNotMatch(indexHtml, /data-backup-footer/, 'footer chip row was removed');
     });
 });
 
@@ -95,30 +115,12 @@ describe('backup manager · scheduler status', () => {
     });
 });
 
-describe('backup manager · header summary', () => {
-    it('joins both halves', () => {
-        assert.equal(
-            buildBackupSummary({
-                cloud: { configured: true, connected: true, provider: 'mega' },
-                scheduler: { enabled: true, remainingMs: 30_000 }
-            }),
-            'MEGA · connected · Next in 30s'
-        );
-    });
-
-    it('degrades to a readable empty state', () => {
-        assert.equal(buildBackupSummary(), 'Not connected · Off');
-    });
-});
-
-
 describe('backup manager · DOM contract', () => {
     it('index.html ships the panel shell the module queries', () => {
         const hooks = [
             'id="backup-panel"',
             'data-backup-header',
             'data-backup-body',
-            'data-backup-footer',
             'data-backup-drag',
             'data-backup-close'
         ];
@@ -129,5 +131,22 @@ describe('backup manager · DOM contract', () => {
 
     it('index.html loads the panel stylesheet', () => {
         assert.match(indexHtml, /css\/export-import-panel\.css/);
+    });
+
+    it('the schedule group renders its settings inline, not in a popover', () => {
+        for (const hook of ['data-schedule-amount', 'data-schedule-unit', 'data-backup-parts', 'data-backup-schedule-action']) {
+            assert.ok(overlaySrc.includes(hook), `panel is missing ${hook}`);
+        }
+        assert.match(overlaySrc, /renderCheckpointPartsHtml/, 'parts must render inside the panel');
+        assert.match(overlaySrc, /ScheduledBackup\.start|scheduler\.start/, 'transport must call the scheduler directly');
+    });
+
+    it('the sidebar manager button carries the scheduled-backup ring', () => {
+        // The ring module needs the icon wrapper, and the tray button needs the
+        // class that positions the ring on top of the glyph.
+        assert.match(quickActionsSrc, /id="btn-backup-manager"[^>]*class="[^"]*schedule-export-btn|class="[^"]*schedule-export-btn[^"]*"[^>]*id="btn-backup-manager"/);
+        assert.match(quickActionsSrc, /schedule-export-btn__icon/);
+        assert.match(scheduledSrc, /btn-backup-manager/);
+        assert.match(scheduledSrc, /syncScheduleRingButton/);
     });
 });

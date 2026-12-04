@@ -1,17 +1,19 @@
-/** @css {"owns":"backup & transfer floating panel that hosts the cloud, export, schedule and import actions", "js":["exportImportOverlay.js"]} */
+/** @css {"owns":"backup & transfer floating panel: compact tile groups + inline schedule controls", "js":["exportImportOverlay.js"]} */
 
+/* The panel is a small tool window: header, one scrolling body, no footer —
+   the cloud/schedule state lives once, inside its own group header. */
 .backup-panel {
     position: fixed;
-    width: 520px;
-    height: 600px;
-    min-width: 380px;
-    min-height: 320px;
+    width: 380px;
+    height: auto;
+    min-width: 300px;
+    min-height: 200px;
     max-width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
-    padding: 0.75rem 0.85rem 0.65rem;
+    gap: 0.35rem;
+    padding: 0.55rem 0.6rem 0.6rem;
     border-radius: 10px;
     background: var(--surface-elevated, var(--bg-card, #1a1a1e));
     border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
@@ -32,10 +34,12 @@
     user-select: none;
 }
 
+/* ── chrome ─────────────────────────────────────────────────────────────── */
+
 .backup-panel__top-actions {
     position: absolute;
-    top: 0.35rem;
-    right: 0.35rem;
+    top: 0.3rem;
+    right: 0.3rem;
     z-index: 6;
     display: inline-flex;
     align-items: center;
@@ -53,8 +57,8 @@
     pointer-events: auto;
 }
 
-.backup-panel__close {
-    position: static;
+.backup-panel__close,
+.backup-panel__drag {
     flex-shrink: 0;
     background: var(--surface-elevated, var(--bg-card, #1a1a1e));
     border-radius: 999px;
@@ -62,14 +66,10 @@
 }
 
 .backup-panel__drag {
-    flex-shrink: 0;
     opacity: 0.55;
     cursor: grab;
     padding: 0.1rem;
     line-height: 0;
-    background: var(--surface-elevated, var(--bg-card, #1a1a1e));
-    border-radius: 999px;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
 }
 
 .backup-panel__drag:active {
@@ -78,11 +78,10 @@
 
 .backup-panel__header {
     display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
+    align-items: center;
     flex-shrink: 0;
     cursor: grab;
-    padding-right: 3.5rem;
+    padding-right: 3.2rem;
 }
 
 .backup-panel__header:active {
@@ -91,15 +90,12 @@
 
 .backup-panel__title {
     margin: 0;
-    font-size: calc(0.76rem * var(--note-font-scale, 1));
+    font-size: calc(0.72rem * var(--note-font-scale, 1));
     font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
-.backup-panel__summary {
-    margin: 0;
-    font-size: calc(0.58rem * var(--note-font-scale, 1));
-    opacity: 0.75;
-}
+/* ── body / groups ──────────────────────────────────────────────────────── */
 
 .backup-panel__body {
     flex: 1 1 auto;
@@ -107,118 +103,215 @@
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.5rem;
     padding-right: 0.15rem;
 }
 
 .backup-panel__group {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.22rem;
+}
+
+.backup-panel__group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-height: 0.9rem;
 }
 
 .backup-panel__group-title {
+/* ── action tiles ───────────────────────────────────────────────────────── */
 
-.backup-panel__rows {
+.backup-panel__tiles {
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
 }
 
-.backup-panel__row {
-    display: flex;
+.backup-panel__tile {
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.35rem 0.45rem;
+    gap: 0.28rem;
+    padding: 0.26rem 0.45rem 0.26rem 0.36rem;
     border-radius: 7px;
     border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
     background: color-mix(in srgb, var(--text-primary) 4%, transparent);
     color: inherit;
     font: inherit;
-    text-align: left;
+    line-height: 1;
     cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.backup-panel__row:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-    border-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+.backup-panel__tile:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent, currentColor) 12%, transparent);
+    border-color: color-mix(in srgb, var(--accent, currentColor) 40%, transparent);
 }
 
-.backup-panel__row:focus-visible {
+.backup-panel__tile:focus-visible {
     outline: 2px solid color-mix(in srgb, currentColor 45%, transparent);
     outline-offset: 1px;
 }
 
-.backup-panel__row.is-disabled,
-.backup-panel__row:disabled {
-    opacity: 0.45;
+.backup-panel__tile.is-disabled,
+.backup-panel__tile:disabled {
+    opacity: 0.42;
     cursor: not-allowed;
 }
 
-.backup-panel__row-icon {
+.backup-panel__tile-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    opacity: 0.85;
+    line-height: 0;
 }
 
-.backup-panel__row-text {
+.backup-panel__tile-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.backup-panel__tile-label {
+    font-size: calc(0.6rem * var(--note-font-scale, 1));
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* ── schedule group ─────────────────────────────────────────────────────── */
+
+.backup-panel__schedule {
     display: flex;
-    flex-direction: column;
-    gap: 0.05rem;
-    min-width: 0;
-}
-
-.backup-panel__row-label {
-    font-size: calc(0.64rem * var(--note-font-scale, 1));
-    font-weight: 600;
-}
-
-.backup-panel__row-hint {
-    font-size: calc(0.54rem * var(--note-font-scale, 1));
-    opacity: 0.6;
-}
-
-.backup-panel__footer {
-    flex-shrink: 0;
-    display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.3rem;
-    padding-top: 0.3rem;
-    border-top: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
-.backup-panel__chip {
+.backup-panel__every {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.18rem 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    font-size: calc(0.54rem * var(--note-font-scale, 1));
+    gap: 0.22rem;
+    font-size: calc(0.58rem * var(--note-font-scale, 1));
+    opacity: 0.85;
+    cursor: text;
 }
 
-.backup-panel__chip-label {
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+.backup-panel__every-label {
+    opacity: 0.7;
+}
+
+.backup-panel__amount,
+.backup-panel__unit {
+    border: 1px solid color-mix(in srgb, var(--text-primary) 16%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+    color: inherit;
+    font: inherit;
+    padding: 0.18rem 0.28rem;
+}
+
+.backup-panel__amount {
+    width: 2.8em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.backup-panel__mini-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.backup-panel__mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.backup-panel__mini svg {
+    width: 12px;
+    height: 12px;
+}
+
+.backup-panel__mini:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent);
+    border-color: color-mix(in srgb, var(--accent, currentColor) 38%, transparent);
+}
+
+.backup-panel__mini.is-active {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.backup-panel__mini.is-disabled,
+.backup-panel__mini:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.backup-panel__mini:focus-visible {
+    outline: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+    outline-offset: 1px;
+}
+
+/* Parts: the same controls as the old popover, on the same page. */
+.backup-panel__parts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.15rem;
+}
+
+.backup-panel__parts.is-hidden {
+    display: none;
+}
+
+.backup-panel__parts .schedule-export-popover__section {
+    padding: 0.32rem 0.4rem;
+}
+
+.backup-panel__parts-hint {
+    margin: 0;
+    font-size: calc(0.54rem * var(--note-font-scale, 1));
     opacity: 0.6;
 }
 
-.backup-panel__chip-value {
-    opacity: 0.9;
+    margin: 0;
+    flex: 0 0 auto;
+    font-size: calc(0.56rem * var(--note-font-scale, 1));
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.6;
 }
 
-@media (max-width: 620px) {
-    .backup-panel {
-        width: calc(100vw - 24px);
-        height: calc(100vh - 96px);
-        min-width: 0;
-        min-height: 0;
+/* One state line per group (cloud connection / next run). No duplicate copy
+   in a header summary or a footer chip row. */
+.backup-panel__group-state {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    font-size: calc(0.54rem * var(--note-font-scale, 1));
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+}
 
-/* Resize handles */
+/* ── resize handles ─────────────────────────────────────────────────────── */
+
 .backup-panel .ff-resize-layer {
     position: absolute;
     inset: 0;
@@ -263,19 +356,11 @@
 .backup-panel .ff-resize-sw { bottom: 0; left: 0; cursor: sw-resize; }
 .backup-panel .ff-resize-se { bottom: 0; right: 0; cursor: se-resize; }
 
+@media (max-width: 620px) {
+    .backup-panel {
+        width: calc(100vw - 24px);
+        max-height: calc(100vh - 96px);
+        min-width: 0;
     }
 }
 
-    margin: 0;
-    font-size: calc(0.58rem * var(--note-font-scale, 1));
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.65;
-}
-
-.backup-panel__group-desc {
-    margin: 0 0 0.1rem;
-    font-size: calc(0.56rem * var(--note-font-scale, 1));
-    opacity: 0.55;
-}
