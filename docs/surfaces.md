@@ -1,0 +1,38 @@
+# Surfaces
+
+The shell is a fixed set of surfaces. Every UI change belongs to exactly one of them — find the row,
+then work inside its owner modules and reuse its chrome. New surfaces are a last resort; say so first.
+
+| surface | root | owner modules | chrome to reuse | status |
+| --- | --- | --- | --- | --- |
+| Notes board | `#app-canvas` → `#canvas-viewport` | `js/ui.js` + `js/ui/`, `js/board/`, `js/dragdrop.js` | card trope (`.mini-card`), board rulers, `js/board/gridEngine.js` geometry | locked |
+| Modal editor | `#editor-overlay` | `js/editor.js`, `js/noteSurface.js`, `js/editorModalChrome.js` | `.overlay .modal`, `.collapsable-*` | locked |
+| Sidebar shell | `#side-panel` | `js/hamburger.js`, `js/sidebarModules.js`, `js/sidebarPrefs.js` | `#sidebar-*` slots, `.btn--compact` | locked |
+| Sidebar detached / undock / popout | `#side-panel` (classes) | `js/sidebarDetach.js`, `js/sidebarUndock.js`, `js/sidebarModulePopout.js` | detach + reattach controls | stable |
+| File cabinet | `#file-cabinet` (runtime) on `#desktop-surface` | `js/fileCabinet.js` + `js/fileCabinet/` | drawer chrome, category rail, `is-file-cabinet-shut` / `desktop-surface--file-cabinet` | locked |
+| FABs | `#fab-create`, `#fab-scribble`, `#fab-focus-exit` | `js/app/viewChrome.js`, `js/quickScribble.js`, `js/magicFocus.js` | `.fab-create`, per-FAB guard flags | locked |
+| Desktops / multidesktop | `#desktop-surface`, `#desktop-dock-toggle`, `#desktop-dock-drawer` | `js/desktopManager.js`, `js/desktopDockComponent.js`, `js/desktopStack.js`, `js/desktopBackground.js` | dock pill + drawer, `js/desktopFloatChrome.js` | stable |
+| Tools desktop | `#tools-desktop` | `js/toolsManager.js`, `js/toolPanelChrome.js`, `js/tools/registry.js` | `.tool-chip`, panel chrome, `.is-dragging` / `.is-desktop-front` | in flux |
+| magicFocus | `#magic-focus` | `js/magicFocus.js` + `js/magicFocus/` | split panes, splitters, exit FAB | stable |
+| Quick action trays | `#quick-actions-header`, `#quick-actions-zone` | `js/noteQuickActions.js`, `js/mediaQuickActions.js` | one tray, `.quick-act-header-btn` | locked |
+| Manager overlays | `#categories-panel`, `#links-panel`, `#media-library-panel`, `#backup-panel` | `js/categoriesOverlay.js`, `js/linksOverlay.js`, `js/mediaLibraryOverlay.js`, `js/exportImportOverlay.js` | `.overlay .modal`, `.collapsable-*`, float chrome | stable |
+| Drawing / magicCanvas | `#drawing-board`, `#drawing-canvas` | `js/drawingBoard.js`, `js/canvasDocument.js`, `js/canvasViewport.js`, `js/drawingToolbarMenu.js` | toolbar chip + panel, `data-drawing-mode` on `#workspace-shell` | stable |
+| Boot / loading | `#app-boot`, `#app-boot-bar`, `#app-boot-status` | `js/bootProgress.js` | the inline watchdog in `index.html` | locked |
+
+## Workspace modes
+
+`AppState.workspaceMode` is `notes` or `drawing`, persisted as `matrix_workspace_mode` and owned by
+`js/app/drawingMode.js`. Switching sets `data-drawing-mode` on `#workspace-shell` and hides the
+desktop dock. The file cabinet is a *state of the notes board*, not a third mode: it hooks the
+`is-file-cabinet-shut` class on the mount and `desktop-surface--file-cabinet` on the surface.
+
+## Rules
+
+- One surface, one owner. If two surfaces need the same behaviour, it belongs in a shared module
+  (`js/ui/`, `js/desktopFloatChrome.js`, `css/overlays.css`), not copy-pasted.
+- A new surface needs: a row in this table, an id that exists in `index.html` or is created by its
+  owner module, and chrome reused from the list above.
+- Layering is DOM depth: `#workspace-shell` > `#workspace-main`/`#app-canvas` > desktop surface >
+  viewport > text layer. Overlays live outside the board so they never inherit board transforms.
+- Do not rename ids or chrome classes: `js/` and the CSS both select on them, and the map's `owns`
+  strings reference them.

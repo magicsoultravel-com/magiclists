@@ -8,8 +8,7 @@
  *
  * The installed shim is deliberately tiny and sh-based: git runs hooks with its
  * own shell (including Git for Windows) and from the repository root, so one
- * portable shim replaces the .ps1/.mjs split. scripts/git-hooks/pre-commit.ps1
- * stays available for anyone who installs it by hand.
+ * portable shim replaces the old per-platform hooks.
  *
  * Runs from `npm install` (prepare), so it must never fail an install: every
  * failure path warns and exits 0. Set MAGICLISTS_SKIP_HOOKS=1 to opt out.

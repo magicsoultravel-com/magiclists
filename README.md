@@ -1,6 +1,13 @@
 # magiclists
 magiclists
 
+## Docs
+
+`AGENTS.md` is the contract for agents and contributors; `docs/` holds the detail
+(`architecture.md`, `surfaces.md`, `notes.md`, `managers.md`, `design-system.md`, plus the generated
+`architecture-map.md`). Read `docs/README.md` for what to read when. `npm run check:docs` keeps the
+docs and the code in sync.
+
 ## Cache, deploys and the boot overlay
 
 The app is a static ES-module site on GitHub Pages, which cannot set response
@@ -18,6 +25,7 @@ Guards now in place:
 | `npm run check:assets` | Fails when the stamped HTML no longer matches the current file contents. |
 | `npm run check:modules` | Links the real module graph with V8 (`vm.SourceTextModule`, nothing executed) and fails on any import whose target does not export that name. It also resolves every literal `import('./x.js')` itself, because the engine resolves dynamic specifiers lazily and `link()` never sees them. |
 | `npm test` | Full `node --test` suite (`test/assetVersions.test.js`, `test/moduleGraph.test.js`, `test/bootWatchdog.test.js` cover the guards above). |
+| `npm run check:docs` | Fails when `AGENTS.md` / `docs/` cite a path, `#id` or class that no longer exists, when the generated map lags the module headers, or when a newly added module has no `@module` header (the pre-commit hook runs it with `--staged`). |
 | `npm run verify` | All of the above in CI order. |
 | `npm run hooks:install` | Installs `.git/hooks/pre-commit` (also runs on `npm install`). Needed once per clone. |
 
@@ -105,7 +113,7 @@ keep it reviewable:
 | Move bodies **verbatim**: de-indent, rewrite `this` → `board`, change nothing else | Lets a mechanical diff prove equivalence instead of a reviewer re-reading 200 lines. Compare old body vs new body line by line before committing. |
 | Re-create every import at `../` depth, including the specifiers inside `import('./x.js')` | Dynamic imports are resolved lazily, so a stale path links fine and only fails when that branch runs — this shipped once in `drawingBoard/document.js`. `npm run check:modules` now resolves them. |
 | Drop imports the facade no longer uses | Left-behind imports make a module claim work it handed off. `test/noUnusedImports.test.js` guards the family. |
-| Every module starts with `/** @module {"owns":"…","related":[…]} */` | `scripts/build-architecture-map.mjs` builds `.cursor/rules/magiclists-architecture.mdc` from it; a module without the header is invisible in the map. |
+| Every module starts with `/** @module {"owns":"…","related":[…]} */` | `scripts/build-architecture-map.mjs` builds `docs/architecture-map.md` from it; a module without the header is invisible in the map. |
 | Add a `test/drawingBoard<Session>.test.js` for the moved invariants, not the moved lines | The bodies already ran; what needs pinning is what callers relied on (state reset on entry, flush before teardown, gesture flags not leaking). |
 
 Gate after each extraction: `npm run assets:stamp && node scripts/build-architecture-map.mjs && npm run verify`.

@@ -1,4 +1,4 @@
-/** @module {"owns":"the workspace-mode switches - notes board, file cabinet and note-canvas - plus leaving drawing when the focus editor opens and migrating a freeform overlay layout on the way out","related":["../app.js","state.js","listeners.js","../drawingBoard.js"],"events":["board:visibility_changed","workspace:mode_changed"]} */
+/** @module {"owns":"the workspace-mode switches - notes board, file cabinet and note-canvas - plus leaving drawing when the focus editor opens and migrating a freeform overlay layout on the way out","related":["../app.js","state.js","listeners.js","../drawingBoard.js"],"events":["board:visibility_changed"]} */
 import { BoardOverlay } from '../boardOverlay.js';
 import { DesktopDock } from '../desktopDockComponent.js';
 import { DesktopZoom } from '../desktopZoom.js';

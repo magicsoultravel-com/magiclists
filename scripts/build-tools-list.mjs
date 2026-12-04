@@ -1,6 +1,6 @@
 /**
  * Scans js/tools/*.js and writes a static tools registry for static hosts (GitHub Pages).
- * Mirrors api/tools-list.php — run after adding or editing @tool metadata in a tool file.
+ * Run after adding or editing @tool metadata in a tool file; the pre-commit hook does it too.
  *
  * Run: node scripts/build-tools-list.mjs
  */
@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 
 const EXPORT_SKIP_DIRS = new Set(['.git', '.cursor', 'node_modules', 'vendor']);
-const EXPORT_ALLOW_EXT = new Set(['html', 'css', 'js', 'json', 'php', 'mjs', 'ps1', 'md', 'mdc']);
+const EXPORT_ALLOW_EXT = new Set(['html', 'css', 'js', 'json', 'mjs', 'md']);
 
 function collectExportPaths(baseDir, relPrefix = '') {
     const paths = [];
@@ -40,18 +40,11 @@ function writeCodeManifest(outJson) {
     console.log(`[build-tools-list] ${paths.length} export paths → ${path.relative(ROOT, outJson)}`);
 }
 
-const TARGETS = [
-    {
-        toolsDir: path.join(ROOT, 'js', 'tools'),
-        outJson: path.join(ROOT, 'api', 'tools-list.json'),
-        outJs: path.join(ROOT, 'js', 'tools', 'registry.js'),
-    },
-    {
-        toolsDir: path.join(ROOT, 'magiclists', 'js', 'tools'),
-        outJson: path.join(ROOT, 'magiclists', 'api', 'tools-list.json'),
-        outJs: path.join(ROOT, 'magiclists', 'js', 'tools', 'registry.js'),
-    },
-];
+const TARGET = {
+    toolsDir: path.join(ROOT, 'js', 'tools'),
+    outJson: path.join(ROOT, 'docs', 'tools-list.json'),
+    outJs: path.join(ROOT, 'js', 'tools', 'registry.js'),
+};
 
 function writeOutputs(tools, { outJson, outJs }) {
     fs.mkdirSync(path.dirname(outJson), { recursive: true });
@@ -71,12 +64,10 @@ function writeOutputs(tools, { outJson, outJs }) {
     fs.writeFileSync(outJs, js, 'utf8');
 }
 
-for (const target of TARGETS) {
-    const tools = buildToolsRegistry(target.toolsDir);
-    if (!tools) continue;
-
-    writeOutputs(tools, target);
-    console.log(`[build-tools-list] ${tools.length} tools → ${path.relative(ROOT, target.outJs)}`);
+const tools = buildToolsRegistry(TARGET.toolsDir);
+if (tools) {
+    writeOutputs(tools, TARGET);
+    console.log(`[build-tools-list] ${tools.length} tools → ${path.relative(ROOT, TARGET.outJs)}`);
 }
 
-writeCodeManifest(path.join(ROOT, 'api', 'code-manifest.json'));
+writeCodeManifest(path.join(ROOT, 'docs', 'code-manifest.json'));

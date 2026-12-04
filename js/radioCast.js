@@ -1,4 +1,4 @@
-/** @module {{"owns":"radio Google Cast support (native Cast SDK)", "related":["sidebarRadio.js","radioPlayer.js","radioPopover.js"]}} */
+/** @module {"owns":"radio Google Cast support (native Cast SDK)", "related":["sidebarRadio.js","radioPlayer.js","radioPopover.js"]} */
 const CAST_SDK_TIMEOUT_MS = 4000;
 
 /**

@@ -38,13 +38,16 @@ if (!staged.length) process.exit(0);
 const needsArchitecture = staged.some((f) =>
     f.startsWith('css/')
     || f === 'index.html'
+    || f === 'AGENTS.md'
+    || f.startsWith('docs/')
     || (f.startsWith('js/') && f.endsWith('.js'))
-    || f.startsWith('.cursor/rules/')
 );
 
 const needsTools = staged.some((f) =>
     f.startsWith('js/tools/') && f.endsWith('.js') && !f.endsWith('registry.js')
 );
+
+const needsDocs = staged.some((f) => f === 'AGENTS.md' || f.startsWith('docs/'));
 
 // Any module/stylesheet change invalidates the content hashes stamped into the
 // HTML. Restamping here is what keeps a deploy from mixing a new module with a
@@ -59,13 +62,20 @@ const needsAssets = staged.some((f) =>
 try {
     if (needsArchitecture) {
         run('node scripts/build-architecture-map.mjs');
-        stageIfExists('.cursor/rules/magiclists-architecture.mdc');
+        stageIfExists('docs/architecture-map.md');
     }
-    if (needsTools) {
+    // The tools registry and the machine-readable file manifest are cheap to
+    // rebuild, and both go stale the moment a module or stylesheet appears.
+    if (needsTools || needsArchitecture) {
         run('node scripts/build-tools-list.mjs');
         stageIfExists('js/tools/registry.js');
-        stageIfExists('api/tools-list.json');
-        stageIfExists('api/code-manifest.json');
+        stageIfExists('docs/tools-list.json');
+        stageIfExists('docs/code-manifest.json');
+    }
+    if (needsDocs || needsArchitecture) {
+        // Dead paths, stale ids, a map that no longer matches the headers — the
+        // docs are the map bots navigate by, so they cannot drift silently.
+        run('node scripts/check-docs.mjs --staged');
     }
     if (needsAssets) {
         run('node scripts/build-asset-versions.mjs');

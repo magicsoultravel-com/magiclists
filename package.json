@@ -8,9 +8,10 @@
     "assets:stamp": "node scripts/build-asset-versions.mjs",
     "check:assets": "node scripts/build-asset-versions.mjs --check",
     "check:modules": "node --experimental-vm-modules scripts/check-module-graph.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "hooks:install": "node scripts/git-hooks/install.mjs",
     "prepare": "node scripts/git-hooks/install.mjs",
-    "verify": "npm run check:assets && npm run check:modules && npm test"
+    "verify": "npm run check:assets && npm run check:modules && npm run check:docs && npm test"
   },
   "devDependencies": {
     "acorn": "^8.19.0"

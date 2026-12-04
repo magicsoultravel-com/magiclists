@@ -1,3 +1,4 @@
+/** @css {"owns":"radio visualizer modal, spectrum/station chrome", "js":["radioVisualizer.js","sidebarRadio.js","radioPlayer.js"]} */
 
 .media-visualizer-modal {
     position: fixed;
