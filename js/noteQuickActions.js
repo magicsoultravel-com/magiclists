@@ -22,6 +22,7 @@ import { showAppToast } from './toast.js';
 import { MediaLibraryOverlay } from './mediaLibraryOverlay.js';
 import { attachmentCount } from './mediaAttachments.js';
 import { createEmptyNoteCanvas } from './noteModel.js';
+import { noteCanvasIsShown } from './noteFieldOwnership.js';
 import { createEmptyPlanner } from './planner.js';
 import {
     buildNotePackageZip,
@@ -138,6 +139,65 @@ function syncSurfaceButton(btn, value) {
     btn.classList.toggle('is-active', Boolean(normalized));
     btn.setAttribute('title', title);
     btn.setAttribute('aria-label', title);
+}
+
+/**
+ * Paint the canvas toggle on one tray button (icon, pressed state, label).
+ * Mirrors the markup rule in js/noteSurfaceHtml/quickActions.js:52-56.
+ * @param {HTMLElement|null} btn
+ * @param {object} item
+ */
+function paintDrawButton(btn, item) {
+    if (!btn) return;
+    const active = noteCanvasIsShown(item);
+    const title = active ? 'Hide note canvas' : 'Show note canvas';
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.setAttribute('title', title);
+    btn.setAttribute('aria-label', title);
+}
+
+/**
+ * Paint the planner toggle on one tray button. Mirrors the markup rule in
+ * js/noteSurfaceHtml/quickActions.js:57-61.
+ * @param {HTMLElement|null} btn
+ * @param {object} item
+ */
+function paintPlannerButton(btn, item) {
+    if (!btn) return;
+    const active = !!(item?.planner && !item?.plannerHidden);
+    const title = active ? 'Hide planner' : 'Show planner';
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.setAttribute('title', title);
+    btn.setAttribute('aria-label', title);
+}
+
+/**
+ * Repaint the canvas/planner toggles for one note on every mounted surface
+ * (board card, modal header, Focus pane, popout).
+ *
+ * Both toggles save through NoteSurface.mutateItem({ skipRerender: true }), so
+ * the card tray is never rebuilt — and the card action strip is only held
+ * visible while a toggle is `is-active` (css/cards.css:206-231). Patching just
+ * the clicked button left every sibling tray stale: after re-activating the
+ * canvas from the editor modal the board card kept an inactive pencil, so the
+ * pencil (and the whole strip) vanished from the card even though its Canvas
+ * section was present.
+ *
+ * @param {object} item
+ */
+export function syncNoteMediaToggles(item) {
+    if (!item?.id || typeof document === 'undefined') return;
+    const scope = document;
+    for (const btn of scope.querySelectorAll('.card-act--draw')) {
+        if (btn?.dataset?.noteId !== item.id) continue;
+        paintDrawButton(btn, item);
+    }
+    for (const btn of scope.querySelectorAll('.card-act--planner')) {
+        if (btn?.dataset?.noteId !== item.id) continue;
+        paintPlannerButton(btn, item);
+    }
 }
 
 function resolveLiveNoteForPackage(item, { surface, card, editor } = {}) {
@@ -389,10 +449,9 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
                     it.canvasHidden = nextHidden;
                 }
             }, { preserveView: true, skipRerender: true });
-            drawBtn.classList.toggle('is-active', !nextHidden);
-            drawBtn.setAttribute('aria-pressed', !nextHidden ? 'true' : 'false');
-            drawBtn.setAttribute('title', nextHidden ? 'Show note canvas' : 'Hide note canvas');
-            drawBtn.setAttribute('aria-label', nextHidden ? 'Show note canvas' : 'Hide note canvas');
+            // Patch every tray for this note (card + modal + focus), not just the
+            // clicked one — the card strip hides itself unless a toggle is active.
+            syncNoteMediaToggles(item);
             // Rebuild Canvas section independently (was nested under Media before).
             import('./noteAttachmentsUi.js').then(({ syncNoteCanvasDom }) => {
                 syncNoteCanvasDom(item);
@@ -415,10 +474,7 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
                     it.plannerHidden = nextHidden;
                 }
             }, { preserveView: true, skipRerender: true });
-            plannerBtn.classList.toggle('is-active', !nextHidden);
-            plannerBtn.setAttribute('aria-pressed', !nextHidden ? 'true' : 'false');
-            plannerBtn.setAttribute('title', nextHidden ? 'Show planner' : 'Hide planner');
-            plannerBtn.setAttribute('aria-label', nextHidden ? 'Show planner' : 'Hide planner');
+            syncNoteMediaToggles(item);
             import('./plannerUi.js').then(({ syncNotePlannerDom }) => {
                 syncNotePlannerDom(item);
                 // Plan is a peer section: its first appearance/last removal flips

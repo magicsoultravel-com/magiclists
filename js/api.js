@@ -82,7 +82,10 @@ export function reconcileItemPlanner(item) {
 /**
  * Force-adapt stale note media/canvas state from pre-reconcile saves:
  * - keep null canvas as null (do not invent empty docs)
- * - normalize real canvas docs; drop empty canvas shells
+ * - normalize real canvas docs
+ * - drop *hidden* empty canvas shells (leftovers); keep a shown empty canvas —
+ *   "activate now, draw later" is a real state that owns the Canvas section
+ *   and the tray toggle
  * - coerce canvasHidden; ensure canvas image mediaIds are in attachments
  * @param {object} item
  * @returns {boolean} whether the item was mutated
@@ -110,9 +113,15 @@ export function reconcileItemMediaCanvas(item) {
         }
 
         if (!noteCanvasHasContent(item.canvas)) {
-            item.canvas = null;
-            if (item.canvasHidden != null) delete item.canvasHidden;
-            changed = true;
+            if (item.canvasHidden === true) {
+                // Hidden *and* empty: nothing to preserve, drop the leftover shell.
+                item.canvas = null;
+                delete item.canvasHidden;
+                changed = true;
+            }
+            // Shown but still empty is the "activate now, draw later" state: keep
+            // the doc, otherwise the note loses its Canvas section and its tray
+            // toggle on the next round trip.
         }
         // Keep canvasHidden sticky even when content exists.
     }

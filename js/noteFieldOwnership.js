@@ -110,6 +110,12 @@ export function mergeModalOwnedOntoLive(liveItem, draft) {
     if (draftHasCanvas && !liveHasCanvas) {
         out.canvas = cloneValue(draft.canvas);
         out.canvasHidden = false;
+    } else if (noteCanvasIsShown(draft) && !liveHasCanvas) {
+        // "Activate now, draw later": a shown-but-still-empty draft canvas must
+        // survive the merge. Otherwise reconcileItemMediaCanvas() drops the
+        // shell as junk on the next save and the tray toggle vanishes.
+        out.canvas = cloneValue(draft.canvas);
+        out.canvasHidden = false;
     } else if (liveHasCanvas && out.canvasHidden) {
         // Live has drawings but stays hidden — board omits the Note canvas block.
         out.canvasHidden = false;
@@ -196,6 +202,17 @@ export function noteCanvasHasContent(canvas) {
         if ((inf.shapes || []).length) return true;
     }
     return false;
+}
+
+/**
+ * True when the item carries a canvas doc that surfaces should show.
+ * A canvas doc can exist while hidden — hide-with-data is intentional
+ * (canvasHidden is a visibility flag, never a delete).
+ * @param {object|null|undefined} item
+ * @returns {boolean}
+ */
+export function noteCanvasIsShown(item) {
+    return !!(item?.canvas && item.canvasHidden !== true);
 }
 
 /**

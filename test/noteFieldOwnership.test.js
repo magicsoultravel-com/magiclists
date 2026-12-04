@@ -7,6 +7,7 @@ import {
     patchSharedFieldsOntoDraft,
     sharedFieldsDiffer,
     noteCanvasHasContent,
+    noteCanvasIsShown,
     removeMediaIdFromNoteCanvas,
     collectNoteCanvasMediaIds
 } from '../js/noteFieldOwnership.js';
@@ -137,6 +138,18 @@ describe('noteFieldOwnership contract', () => {
         doc.pages[0].images.push({ mediaId: 'm1' }, { mediaId: 'm1' }, { mediaId: 'm2' });
         assert.deepEqual(collectNoteCanvasMediaIds(doc), ['m1', 'm2']);
     });
+
+    it('noteCanvasIsShown treats canvasHidden as a visibility flag', () => {
+        // No doc at all → nothing to show.
+        assert.equal(noteCanvasIsShown(null), false);
+        assert.equal(noteCanvasIsShown({ id: 'n1', canvas: null }), false);
+        // Hide-with-data is intentional: the doc survives, the section hides.
+        const doc = createEmptyNoteCanvas();
+        assert.equal(noteCanvasIsShown({ canvas: doc, canvasHidden: true }), false);
+        assert.equal(noteCanvasIsShown({ canvas: doc, canvasHidden: false }), true);
+        // Absent flag means shown (default).
+        assert.equal(noteCanvasIsShown({ canvas: doc }), true);
+    });
 });
 
 describe('reconcileItemMediaCanvas', () => {
@@ -146,7 +159,7 @@ describe('reconcileItemMediaCanvas', () => {
         assert.equal(item.canvas, null);
     });
 
-    it('drops empty canvas shells and clears canvasHidden', () => {
+    it('drops hidden empty canvas shells and clears canvasHidden', () => {
         const item = {
             id: 'n1',
             canvas: createEmptyNoteCanvas(),
@@ -156,6 +169,22 @@ describe('reconcileItemMediaCanvas', () => {
         assert.equal(reconcileItemMediaCanvas(item), true);
         assert.equal(item.canvas, null);
         assert.equal('canvasHidden' in item, false);
+    });
+
+    it('keeps a shown empty canvas (activate now, draw later)', () => {
+        // The tray toggle activates an empty canvas so the section exists before
+        // the user draws. Dropping it here removed the section AND the toggle on
+        // the next round trip.
+        const item = {
+            id: 'n1',
+            canvas: createEmptyNoteCanvas(),
+            canvasHidden: false,
+            attachments: []
+        };
+        assert.equal(reconcileItemMediaCanvas(item), false);
+        assert.ok(item.canvas, 'shown empty canvas must survive reconcile');
+        assert.equal(item.canvasHidden, false);
+        assert.equal(noteCanvasHasContent(item.canvas), false);
     });
 
     it('attaches canvas image mediaIds and keeps canvasHidden sticky', () => {
@@ -213,6 +242,38 @@ describe('reconcileItemMediaCanvas', () => {
         assert.ok(merged.canvas);
         assert.equal(merged.canvasHidden, false);
         assert.equal(merged.attachments.length, 1);
+    });
+
+    it('mergeModalOwnedOntoLive keeps a shown-but-empty draft canvas', () => {
+        // Re-activating the canvas from the modal writes an empty doc with
+        // canvasHidden:false. Live has none yet, so the draft must win — else the
+        // doc vanishes here and reconcileItemMediaCanvas() finishes the job.
+        const live = { id: 'n1', title: 'Live', content: '', attachments: [], canvas: null };
+        const draft = {
+            id: 'n1',
+            title: 'Draft',
+            attachments: [],
+            canvas: createEmptyNoteCanvas(),
+            canvasHidden: false
+        };
+        const merged = mergeModalOwnedOntoLive(live, draft);
+        assert.ok(merged.canvas, 'shown empty draft canvas must survive the merge');
+        assert.equal(merged.canvasHidden, false);
+        assert.equal(noteCanvasHasContent(merged.canvas), false);
+    });
+
+    it('mergeModalOwnedOntoLive ignores a hidden empty draft canvas', () => {
+        // Hidden *and* empty is a leftover shell, not a shown section: live wins.
+        const live = { id: 'n1', title: 'Live', content: '', attachments: [], canvas: null };
+        const draft = {
+            id: 'n1',
+            title: 'Draft',
+            attachments: [],
+            canvas: createEmptyNoteCanvas(),
+            canvasHidden: true
+        };
+        const merged = mergeModalOwnedOntoLive(live, draft);
+        assert.equal(merged.canvas, null);
     });
 });
 

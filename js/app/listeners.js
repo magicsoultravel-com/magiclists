@@ -679,6 +679,12 @@ export function setupCoreListeners(app) {
                     const current = AppState.items.find((i) => i.id === liveItem?.id) || liveItem;
                     syncNoteAttachmentsDom(current);
                     syncNoteCanvasDom(current);
+                    // The canvas/planner toggles are saved with skipRerender, so the card
+                    // tray is never rebuilt — repaint every surface's toggle from the item
+                    // (the card strip only stays visible while a toggle is is-active).
+                    import('../noteQuickActions.js')
+                        .then(({ syncNoteMediaToggles }) => syncNoteMediaToggles(current))
+                        .catch(() => {});
                     const c = document.getElementById('app-canvas');
                     if (c) {
                         c.scrollTop = canvasScroll.scrollTop;
