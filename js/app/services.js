@@ -173,9 +173,16 @@ export function updateWorkspaceCounter(app) {
     SidebarStats.update();
 }
 
-export async function executeDataBackupExport(app) {
-    // Show loading indicator on the export button
-    const exportBtn = document.getElementById('btn-export-db');
+/**
+ * Download the workspace backup package.
+ * @param {object} app
+ * @param {{ anchor?: HTMLElement|null }} [opts] `anchor` receives the loading
+ *   indicator (the backup-manager row); defaults to the legacy sidebar button.
+ */
+export async function executeDataBackupExport(app, { anchor = null } = {}) {
+    // Show loading indicator on the triggering export control
+    const resolveBtn = () => anchor || document.getElementById('btn-export-db');
+    const exportBtn = resolveBtn();
     if (exportBtn) {
         LoadingManager.show(exportBtn, 'Exporting backup...');
     }
@@ -192,15 +199,21 @@ export async function executeDataBackupExport(app) {
         SidebarStats.update();
     } finally {
         // Hide loading indicator
-        const exportBtn = document.getElementById('btn-export-db');
-        if (exportBtn) {
-            LoadingManager.hide(exportBtn);
+        const doneBtn = resolveBtn();
+        if (doneBtn) {
+            LoadingManager.hide(doneBtn);
         }
     }
 }
 
-export async function executeFullBackupExport(app) {
-    const exportBtn = document.getElementById('btn-export-all');
+/**
+ * Download the workspace + media archive.
+ * @param {object} app
+ * @param {{ anchor?: HTMLElement|null }} [opts]
+ */
+export async function executeFullBackupExport(app, { anchor = null } = {}) {
+    const resolveBtn = () => anchor || document.getElementById('btn-export-all');
+    const exportBtn = resolveBtn();
     if (exportBtn) {
         LoadingManager.show(exportBtn, 'Exporting all...');
     }
@@ -219,14 +232,20 @@ export async function executeFullBackupExport(app) {
         console.error('[Export all]', err);
         showAppToast(err?.message || 'Export all failed');
     } finally {
-        const btn = document.getElementById('btn-export-all');
-        if (btn) LoadingManager.hide(btn);
+        const doneBtn = resolveBtn();
+        if (doneBtn) LoadingManager.hide(doneBtn);
     }
 }
 
-export function executeExportAllTxt(app) {
-    // Show loading indicator on the export button
-    const exportBtn = document.getElementById('btn-export-txt');
+/**
+ * Download every note as plain text.
+ * @param {object} app
+ * @param {{ anchor?: HTMLElement|null }} [opts]
+ */
+export function executeExportAllTxt(app, { anchor = null } = {}) {
+    // Show loading indicator on the triggering export control
+    const resolveBtn = () => anchor || document.getElementById('btn-export-txt');
+    const exportBtn = resolveBtn();
     if (exportBtn) {
         LoadingManager.show(exportBtn, 'Exporting TXT...');
     }
@@ -276,9 +295,9 @@ export function executeExportAllTxt(app) {
         SidebarStats.update();
     } finally {
         // Hide loading indicator
-        const exportBtn = document.getElementById('btn-export-txt');
-        if (exportBtn) {
-            LoadingManager.hide(exportBtn);
+        const doneBtn = resolveBtn();
+        if (doneBtn) {
+            LoadingManager.hide(doneBtn);
         }
     }
 }

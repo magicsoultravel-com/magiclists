@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Architecture map (generated)
 
-> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-12-04T00:27:45.033Z
+> Regenerate: `node scripts/build-architecture-map.mjs` — built 2026-12-04T00:47:58.082Z
 
 ## CSS load order
 
@@ -48,6 +48,7 @@ alwaysApply: true
 | css/flowchart.css | (unknown) | — | — | 35 |
 | css/categories-panel.css | categories manager floating panel with adaptive square category tiles | categoriesOverlay.js | — | 36 |
 | css/links-library.css | Links manager floating panel with folder drill-in, tile/list views, drag reorder/move, favicon refresh and detail editor | linksOverlay.js, linksModel.js | shared layered thumbnail base lives in sidebar-links.css | 37 |
+| css/export-import-panel.css | backup & transfer floating panel that hosts the cloud, export, schedule and import actions | exportImportOverlay.js | — | 38 |
 
 ## JS domains (@module)
 
@@ -103,6 +104,7 @@ alwaysApply: true
 | js/drawingBoardSelection.js | magicCanvas selection session (box select, lasso drag, resize handles) | drawingBoard.js, lassoGeometry.js, canvasDocument.js | — | — |
 | js/drawingBoardToolbar.js | magicCanvas toolbar session (render, bind, menu chrome) | drawingBoard.js, drawingToolbarMenu.js, drawingToolbarChrome.js, angleDial.js, textAngle.js | — | — |
 | js/editor.js | modal note editor overlay, save flow | noteSurface.js, noteQuickActions.js, editorModalChrome.js, sheet.js | item:selected_for_edit, editor:reveal_on_board | — |
+| js/exportImportOverlay.js | Backup & transfer floating panel: one manager surface for cloud checkpoints, file exports, scheduled backups and imports | cloudBackup.js, scheduledBackup.js, app/services.js, desktopFloatChrome.js, desktopStack.js | cloud:status-changed, scheduled:status-changed | — |
 | js/fileCabinet.js | file cabinet facade - the public surface ui.js/shellResize.js/dragdrop.js import, plus the four board-side helpers that compose the split modules | fileCabinet/order.js, fileCabinet/layout.js, fileCabinet/chrome.js, fileCabinet/transfer.js, fileCabinet/render.js, fileCabinet/categoryRail.js, fileCabinet/drag.js, noteSurface.js, dragdrop.js | filecabinet:layout_changed | — |
 | js/fileCabinet/categoryRail.js | file cabinet category rail - folded-slot hover previews, rename/color/hide actions, empty-shelf toggles and dragging a whole shelf onto another desktop | fileCabinet.js, fileCabinet/render.js, fileCabinet/transfer.js, desktopManager.js | — | — |
 | js/fileCabinet/chrome.js | file cabinet chrome state - active/shut flags, persisted drawer height, the mount element and the drawer-height sync that reads them | fileCabinet.js, fileCabinet/layout.js, shellResize.js | — | — |

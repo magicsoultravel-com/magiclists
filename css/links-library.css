@@ -790,3 +790,49 @@
     background: transparent;
     box-shadow: none;
 }
+
+/* Resize handles — the panel mounts ff-resize-layer via mountFloatChrome(). */
+.links-panel .ff-resize-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.links-panel .ff-resize {
+    position: absolute;
+    pointer-events: auto;
+    background: transparent;
+}
+
+.links-panel .ff-resize-n,
+.links-panel .ff-resize-s {
+    left: 8px;
+    right: 8px;
+    height: 6px;
+}
+
+.links-panel .ff-resize-e,
+.links-panel .ff-resize-w {
+    top: 8px;
+    bottom: 8px;
+    width: 6px;
+}
+
+.links-panel .ff-resize-nw,
+.links-panel .ff-resize-ne,
+.links-panel .ff-resize-sw,
+.links-panel .ff-resize-se {
+    width: 12px;
+    height: 12px;
+}
+
+.links-panel .ff-resize-n { top: 0; cursor: n-resize; }
+.links-panel .ff-resize-s { bottom: 0; cursor: s-resize; }
+.links-panel .ff-resize-e { right: 0; cursor: e-resize; }
+.links-panel .ff-resize-w { left: 0; cursor: w-resize; }
+.links-panel .ff-resize-nw { top: 0; left: 0; cursor: nw-resize; }
+.links-panel .ff-resize-ne { top: 0; right: 0; cursor: ne-resize; }
+.links-panel .ff-resize-sw { bottom: 0; left: 0; cursor: sw-resize; }
+.links-panel .ff-resize-se { bottom: 0; right: 0; cursor: se-resize; }
+

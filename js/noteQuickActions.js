@@ -658,15 +658,7 @@ function bindModalQuickActions(toolbarMount, item, ui, editor) {
  * @param {function} handlers.onToggleFileCabinet - Toggle file cabinet click handler
  * @param {function} handlers.onToggleDrawing - Toggle drawing mode click handler
  * @param {function} handlers.onAddCategory - Manage categories click handler
- * @param {function} handlers.onCloudClick - Cloud button click handler
- * @param {function} handlers.onCloudExport - Cloud export click handler
- * @param {function} handlers.onCloudImport - Cloud import click handler
- * @param {function} handlers.onExportDb - Export DB click handler
- * @param {function} handlers.onExportAll - Export all (workspace+media archive) click handler
- * @param {function} handlers.onExportAllTxt - Export all as TXT click handler
- * @param {function} handlers.onImportDb - Import DB click handler
- * @param {function} handlers.onImportAll - Import all archive click handler
- * @param {function} handlers.onImportNote - Import single-note package click handler
+ * @param {function} handlers.onBackupManager - Backup &amp; transfer manager click handler
  * @param {function} handlers.onLogout - Logout click handler
  * @param {function} handlers.onLogin - Login click handler
  */
@@ -721,16 +713,7 @@ export function renderQuickActions({
     } else {
         const accountGroup = `
             <button type="button" class="btn btn--compact btn--icon" id="btn-media-library" title="Open media library" aria-label="Open media library">${ACTION_ICONS.mediaLibrary}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-cloud" title="Cloud backup" aria-label="Cloud backup">${ACTION_ICONS.cloud}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-cloud-export" data-enabled-title="Export to cloud" title="Connect cloud first (Cloud icon)" aria-label="Export to cloud" disabled>${ACTION_ICONS.cloudExport}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-cloud-import" data-enabled-title="Import from cloud" title="Connect cloud first (Cloud icon)" aria-label="Import from cloud" disabled>${ACTION_ICONS.cloudImport}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-export-db" title="Export backup" aria-label="Export backup">${ACTION_ICONS.export}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-export-all" title="Export all" aria-label="Export all">${ACTION_ICONS.export}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-export-txt" title="Export all as TXT" aria-label="Export all as TXT">${ACTION_ICONS.exportTxt}</button>
-            <button type="button" class="btn btn--compact btn--icon schedule-export-btn" id="btn-schedule-export" title="Scheduled backup" aria-label="Scheduled backup">${ACTION_ICONS.scheduleExport}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-import-db" title="Import backup" aria-label="Import backup">${ACTION_ICONS.importBackup}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-import-all" title="Import all" aria-label="Import all">${ACTION_ICONS.importAll}</button>
-            <button type="button" class="btn btn--compact btn--icon" id="btn-import-note" title="Import note" aria-label="Import note">${ACTION_ICONS.importNote}</button>
+            <button type="button" class="btn btn--compact btn--icon" id="btn-backup-manager" title="Backup &amp; transfer" aria-label="Backup and transfer">${ACTION_ICONS.backupManager}</button>
             <button type="button" class="btn btn--compact btn--icon btn--icon-danger" id="btn-auth-logout" title="Logout" aria-label="Logout">${ACTION_ICONS.logout}</button>
         `;
         zone.innerHTML = `${workspaceGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}${accountGroup}`;
@@ -745,16 +728,7 @@ function bindQuickActionHandlers(handlers = {}) {
         onToggleFileCabinet,
         onToggleDrawing,
         onAddCategory,
-        onCloudClick,
-        onCloudExport,
-        onCloudImport,
-        onExportDb,
-        onExportAll,
-        onExportAllTxt,
-        onScheduleExport,
-        onImportDb,
-        onImportAll,
-        onImportNote,
+        onBackupManager,
         onLogout,
         onLogin,
         onLayoutReset
@@ -787,16 +761,7 @@ function bindQuickActionHandlers(handlers = {}) {
     document.getElementById('btn-media-library')?.addEventListener('click', () => {
         MediaLibraryOverlay.open();
     });
-    document.getElementById('btn-cloud')?.addEventListener('click', onCloudClick);
-    document.getElementById('btn-cloud-export')?.addEventListener('click', onCloudExport);
-    document.getElementById('btn-cloud-import')?.addEventListener('click', onCloudImport);
-    document.getElementById('btn-export-db')?.addEventListener('click', onExportDb);
-    document.getElementById('btn-export-all')?.addEventListener('click', onExportAll);
-    document.getElementById('btn-export-txt')?.addEventListener('click', onExportAllTxt);
-    document.getElementById('btn-schedule-export')?.addEventListener('click', onScheduleExport);
-    document.getElementById('btn-import-db')?.addEventListener('click', onImportDb);
-    document.getElementById('btn-import-all')?.addEventListener('click', onImportAll);
-    document.getElementById('btn-import-note')?.addEventListener('click', onImportNote);
+    document.getElementById('btn-backup-manager')?.addEventListener('click', onBackupManager);
     document.getElementById('btn-auth-logout')?.addEventListener('click', onLogout);
     document.getElementById('btn-auth-login')?.addEventListener('click', onLogin);
     document.getElementById('btn-layout-reset')?.addEventListener('click', onLayoutReset);

@@ -40,6 +40,10 @@ const STORAGE_KEY = 'matrix_scheduled_export';
 const DEFAULT_TITLE = 'Scheduled backup';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 11;
 
+// Last {enabled,paused} pair broadcast to observers, so the 500ms tick does not
+// spam the backup manager panel while the countdown runs.
+let lastStatusSignature = null;
+
 function readConfig() {
     try {
         return normalizeConfig(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'));
@@ -411,6 +415,36 @@ export const ScheduledBackup = {
         return Math.max(0, config.nextDueAt - Date.now());
     },
 
+    /**
+     * Read-only snapshot for the backup manager panel footer chip.
+     * @returns {{ enabled: boolean, paused: boolean, running: boolean, remainingMs: number, amount: number, unit: string }}
+     */
+    getStatus() {
+        const config = readConfig();
+        const enabled = !!config.enabled;
+        const paused = enabled && !!config.paused;
+        return {
+            enabled,
+            paused,
+            running: enabled && !paused && isClaimActive(config.runningClaim),
+            remainingMs: enabled ? this.getRemainingMs(config) : 0,
+            amount: config.amount,
+            unit: config.unit
+        };
+    },
+
+    /** Broadcast the armed/paused state, but only when it actually changes. */
+    notifyStatus(config = readConfig()) {
+        const signature = `${config.enabled ? 1 : 0}:${config.paused ? 1 : 0}`;
+        if (signature === lastStatusSignature) return;
+        lastStatusSignature = signature;
+        try {
+            window.dispatchEvent(new CustomEvent('scheduled:status-changed', { detail: this.getStatus() }));
+        } catch {
+            /* CustomEvent unavailable — the panel falls back to its poll timer */
+        }
+    },
+
     startTick() {
         this.stopTick();
         this.tickId = window.setInterval(() => this.onTick(), 500);
@@ -579,10 +613,13 @@ export const ScheduledBackup = {
     },
 
     syncButton() {
+        const config = readConfig();
+        // Observers (backup manager chip) need this even with no sidebar ring.
+        this.notifyStatus(config);
+
         const btn = document.getElementById('btn-schedule-export');
         if (!btn) return;
 
-        const config = readConfig();
         const armed = !!config.enabled;
         const paused = armed && !!config.paused;
         const remaining = this.getRemainingMs(config);

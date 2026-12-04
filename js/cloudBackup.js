@@ -219,6 +219,44 @@ export const CloudBackup = {
         return !!(config?.provider && config?.folderId);
     },
 
+    /**
+     * Read-only snapshot for the backup manager panel (never exposes secrets).
+     * @returns {{ configured: boolean, connected: boolean, provider: string|null, folderLabel: string, email: string, lastCheckpointAt: number|null, autoEnabled: boolean }}
+     */
+    getStatus() {
+        const config = readConfig();
+        if (!config?.provider || !config?.folderId) {
+            return {
+                configured: false,
+                connected: false,
+                provider: config?.provider || null,
+                folderLabel: '',
+                email: config?.email || '',
+                lastCheckpointAt: config?.lastCheckpointAt || null,
+                autoEnabled: false
+            };
+        }
+        const provider = this.getProvider();
+        return {
+            configured: true,
+            connected: !!provider?.isConnected(),
+            provider: config.provider,
+            folderLabel: config.folderPath || config.folderId || '',
+            email: config.email || '',
+            lastCheckpointAt: config.lastCheckpointAt || null,
+            autoEnabled: !!config.autoEnabled
+        };
+    },
+
+    /** Tell observers (backup manager panel) that cloud state changed. */
+    notifyStatus() {
+        try {
+            window.dispatchEvent(new CustomEvent('cloud:status-changed', { detail: this.getStatus() }));
+        } catch {
+            /* CustomEvent unavailable — observers fall back to polling */
+        }
+    },
+
     async ensureConnected() {
         const provider = this.getProvider();
         const config = readConfig();
@@ -262,6 +300,7 @@ export const CloudBackup = {
             const newest = backups?.[0]?.timestamp || null;
             config.lastCheckpointAt = newest;
             writeConfig(config);
+            this.notifyStatus();
         }).catch(() => { /* ignore */ });
     },
 
@@ -280,6 +319,9 @@ export const CloudBackup = {
                 ? btn.getAttribute('data-enabled-title') || btn.title
                 : 'Connect cloud first (Cloud icon)';
         });
+
+        // The manager panel chips mirror this state (sidebar buttons are gone).
+        this.notifyStatus();
     },
 
     ensurePanel() {

@@ -34,6 +34,7 @@ import { SidebarWeather } from './sidebarWeather.js';
 import { MediaLibraryOverlay, bindMediaFilePickers } from './mediaLibraryOverlay.js';
 import { CategoriesOverlay } from './categoriesOverlay.js';
 import { LinksOverlay } from './linksOverlay.js';
+import { ExportImportOverlay } from './exportImportOverlay.js';
 import { SidebarLinks } from './sidebarLinks.js';
 import { MediaStagingDialog } from './mediaStagingDialog.js';
 import { MediaPasteCatcher } from './mediaPasteCatcher.js';
@@ -166,6 +167,7 @@ BootProgress.set(85, 'Workspace…');
                 getUI: () => UI
             });
             LinksOverlay.init();
+            ExportImportOverlay.init({ app: this });
             SidebarLinks.init();
             MediaPasteCatcher.init();
             bindMediaFilePickers();
@@ -346,11 +348,11 @@ BootProgress.set(85, 'Workspace…');
 
     async exitNoteCanvasMode(item) { return DrawingMode.exitNoteCanvasMode(this, item); }
 
-    async executeDataBackupExport() { return Services.executeDataBackupExport(this); }
+    async executeDataBackupExport(opts = {}) { return Services.executeDataBackupExport(this, opts); }
 
-    async executeFullBackupExport() { return Services.executeFullBackupExport(this); }
+    async executeFullBackupExport(opts = {}) { return Services.executeFullBackupExport(this, opts); }
 
-    executeExportAllTxt() { return Services.executeExportAllTxt(this); }
+    executeExportAllTxt(opts = {}) { return Services.executeExportAllTxt(this, opts); }
 
     setupBackupInterface() { return Services.setupBackupInterface(this); }
 

@@ -2,16 +2,15 @@
 import { BoardOverlay } from '../boardOverlay.js';
 import { BoardSort } from '../boardSort.js';
 import { CategoriesOverlay } from '../categoriesOverlay.js';
-import { CloudBackup } from '../cloudBackup.js';
 import { DesktopDock } from '../desktopDockComponent.js';
 import { DesktopZoom } from '../desktopZoom.js';
 import { DragDropEngine } from '../dragdrop.js';
+import { ExportImportOverlay } from '../exportImportOverlay.js';
 import { migrateItemsToFileCabinet, pruneFileCabinetOrderByLayout, setFileCabinetActive } from '../fileCabinet.js';
 import { ACTION_ICONS } from '../icons.js';
 import { LoadingManager } from '../loadingUtils.js';
 import { MagicFocus } from '../magicFocus.js';
-import { importNotePackageFromPicker, renderQuickActions as renderQuickActionsCore } from '../noteQuickActions.js';
-import { ScheduledBackup } from '../scheduledBackup.js';
+import { renderQuickActions as renderQuickActionsCore } from '../noteQuickActions.js';
 import { UI } from '../ui.js';
 import { UndoManager } from '../undo.js';
 import { AppState } from './state.js';
@@ -37,21 +36,7 @@ export function renderQuickActions(app) {
                 else await app.switchWorkspaceMode('drawing');
             },
             onAddCategory: () => CategoriesOverlay.open({ focusAdd: true }),
-            onCloudClick: (e) => CloudBackup.handleCloudClick(e.currentTarget),
-            onCloudExport: (e) => CloudBackup.exportCheckpoint(e.currentTarget),
-            onCloudImport: (e) => CloudBackup.handleImportClick(e.currentTarget),
-            onExportDb: () => app.executeDataBackupExport(),
-            onExportAll: () => app.executeFullBackupExport(),
-            onExportAllTxt: () => app.executeExportAllTxt(),
-            onScheduleExport: (e) => ScheduledBackup.handleClick(e.currentTarget),
-            onImportDb: () => document.getElementById('system-import-file-picker').click(),
-            onImportAll: () => document.getElementById('system-import-all-picker').click(),
-            onImportNote: async () => {
-                const result = await importNotePackageFromPicker();
-                if (result?.status && result.status !== 'cancelled') {
-                    await app.syncDataStore();
-                }
-            },
+            onBackupManager: () => ExportImportOverlay.open(),
             onLogout: () => app.executeLogout(),
             onLogin: () => app.executeLoginPrompt(),
             onLayoutReset: async () => {
@@ -65,7 +50,7 @@ export function renderQuickActions(app) {
         }
     });
 
-    ScheduledBackup.syncButton();
+    if (!AppState.user.isLoggedIn && ExportImportOverlay.isOpen()) ExportImportOverlay.close();
 
     // Bind header icons once during the initialization pipeline
     app.setupQuickActionsHeaderListeners();
