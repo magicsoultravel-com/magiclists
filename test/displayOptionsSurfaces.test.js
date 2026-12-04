@@ -102,6 +102,36 @@ describe('display options · surface pickers', () => {
     });
 });
 
+describe('display options · background animations toggle', () => {
+    beforeEach(installEnv);
+
+    it('defaults to on and writes data-bg-animations="1"', () => {
+        const root = document.documentElement;
+        root.dataset = {};
+        assert.equal(readDisplayOptions().backgroundAnimations, true);
+        applyDisplayOptions(readDisplayOptions());
+        assert.equal(root.dataset.bgAnimations, '1');
+    });
+
+    it('renders the toggle checked by default and unchecked once switched off', () => {
+        DisplayOptions.options = readDisplayOptions();
+        assert.match(DisplayOptions.buildModalHtml(), /id="display-opt-bg-animations" checked/);
+
+        store.set('matrix_display_options', JSON.stringify({ backgroundAnimations: false }));
+        const stored = readDisplayOptions();
+        assert.equal(stored.backgroundAnimations, false);
+        DisplayOptions.options = stored;
+        assert.equal(/id="display-opt-bg-animations" checked/.test(DisplayOptions.buildModalHtml()), false);
+    });
+
+    it('freezes ambience through the root attribute when turned off', () => {
+        const root = document.documentElement;
+        root.dataset = {};
+        applyDisplayOptions({ ...readDisplayOptions(), backgroundAnimations: false });
+        assert.equal(root.dataset.bgAnimations, '0');
+    });
+});
+
 describe('display options · drawer background no longer locked by fancy themes', () => {
     beforeEach(installEnv);
 

@@ -54,6 +54,7 @@ const {
     SURFACE_THEME,
     applyStoredSurfaces,
     applyThemeSurfacePreset,
+    getSurfaceMaterial,
     isSurfaceMaterial,
     normalizeCardSurface,
     normalizeSurfaceValue,
@@ -88,8 +89,10 @@ describe('theme surfaces · resolution', () => {
         // `neon` has a desktop + drawer texture but no card texture.
         assert.equal(resolveSurface('card', SURFACE_THEME, 'neon'), SURFACE_NONE);
         assert.equal(resolveSurface('drawer', SURFACE_THEME, 'neon'), 'neon');
-        // Monochrome/matrix are effect-only themes: no surfaces at all.
-        assert.equal(resolveSurface('desktop', SURFACE_THEME, 'matrix'), SURFACE_NONE);
+        // Monochrome is effect-only: no surfaces at all.
+        assert.equal(resolveSurface('desktop', SURFACE_THEME, 'monochrome'), SURFACE_NONE);
+        // Matrix keeps its scanlines, now as an ordinary desktop material.
+        assert.equal(resolveSurface('desktop', SURFACE_THEME, 'matrix'), 'matrix');
     });
 
     it('keeps explicit ids and drops ones the surface kind does not have', () => {
@@ -224,6 +227,24 @@ describe('theme surfaces · DOM contract', () => {
 
         const drawerOptions = surfaceOptions('drawer').map((o) => o.id);
         assert.ok(drawerOptions.includes('neon'));
+    });
+});
+
+describe('theme surfaces · ambient materials', () => {
+    // matrix has no card/drawer texture — it is the scanline overlay the matrix
+    // theme used to apply through a pseudo-element, now a pickable desktop
+    // material so any theme can borrow the look.
+    it('ships the matrix scanlines as a desktop-only material', () => {
+        assert.equal(isSurfaceMaterial('desktop', 'matrix'), true);
+        assert.equal(isSurfaceMaterial('card', 'matrix'), false);
+        assert.equal(isSurfaceMaterial('drawer', 'matrix'), false);
+        assert.equal(getSurfaceMaterial('matrix').label, 'Console scanlines');
+    });
+
+    it('offers matrix in the desktop picker only', () => {
+        assert.ok(surfaceOptions('desktop').some((o) => o.id === 'matrix'));
+        assert.equal(surfaceOptions('card').some((o) => o.id === 'matrix'), false);
+        assert.equal(surfaceOptions('drawer').some((o) => o.id === 'matrix'), false);
     });
 });
 

@@ -90,6 +90,7 @@ const DEFAULTS = {
     popoutMode: 'pip',
     fileCabinetBg: 'smooth',
     transitionsMode: 'smooth',
+    backgroundAnimations: true,
     plannerTodayLine: { ...PLANNER_DEFAULT_TODAY_LINE },
     plannerKanbanFlavour: KANBAN_DEFAULT_FLAVOUR,
     sidebarModules: { ...DEFAULT_SIDEBAR_MODULES }
@@ -119,6 +120,7 @@ export function readDisplayOptions() {
             popoutMode: raw.popoutMode === 'window' ? 'window' : 'pip',
             fileCabinetBg: FILE_CABINET_BG_OPTIONS.includes(raw.fileCabinetBg) ? raw.fileCabinetBg : 'smooth',
             transitionsMode: normalizeTransitionsMode(raw.transitionsMode),
+            backgroundAnimations: raw.backgroundAnimations !== false,
             plannerTodayLine: normalizeTodayLine(raw.plannerTodayLine),
             plannerKanbanFlavour: normalizeKanbanFlavour(raw.plannerKanbanFlavour),
             sidebarModules: normalizeSidebarModules(raw.sidebarModules)
@@ -161,6 +163,9 @@ export function applyDisplayOptions(options = readDisplayOptions()) {
     const prevTransitions = root.dataset.uiTransitions;
     const nextTransitions = normalizeTransitionsMode(options.transitionsMode);
     root.dataset.uiTransitions = nextTransitions;
+    /* Surface ambience gate — css/themes.css freezes the animated material
+       layers when this is '0', so the texture stays but motion stops. */
+    root.dataset.bgAnimations = options.backgroundAnimations === false ? '0' : '1';
     root.style.setProperty('--sidebar-undock-opacity', String(options.undockedModuleOpacity ?? 1));
     root.style.setProperty('--desktop-dock-opacity', String(options.desktopDockOpacity ?? 1));
     applyNoteFont(options.noteFontId);
@@ -200,6 +205,7 @@ function isCustomized(options) {
         || options.popoutMode !== 'pip'
         || options.fileCabinetBg !== 'smooth'
         || normalizeTransitionsMode(options.transitionsMode) !== 'smooth'
+        || options.backgroundAnimations === false
         || todayCustom
         || normalizeKanbanFlavour(options.plannerKanbanFlavour) !== KANBAN_DEFAULT_FLAVOUR
         || SIDEBAR_MODULE_TOGGLES.some(({ id }) => options.sidebarModules?.[id] === false)
@@ -507,6 +513,9 @@ export const DisplayOptions = {
             const input = root.querySelector(`#display-opt-module-${id}`);
             if (input) input.checked = sidebarModules[id] !== false;
         });
+
+        const bgAnimToggle = root.querySelector('#display-opt-bg-animations');
+        if (bgAnimToggle) bgAnimToggle.checked = this.options.backgroundAnimations !== false;
 
         const undockOpacityInput = root.querySelector('#display-opt-undock-opacity');
         if (undockOpacityInput) {
@@ -849,7 +858,9 @@ export const DisplayOptions = {
                                 ${this.optionRow('display-opt-grid-lines', 'Show grid lines', opts.desktopGridLines)}
                                 ${this.optionRow('display-opt-ruler-h', 'Horizontal ruler', opts.showRulerHorizontal)}
                                 ${this.optionRow('display-opt-ruler-v', 'Vertical ruler', opts.showRulerVertical)}
+                                ${this.optionRow('display-opt-bg-animations', 'Background animations', opts.backgroundAnimations !== false)}
                             </div>
+                            <p class="display-options-row-hint">Twinkling stars and nebula glow. Off keeps the material but freezes it; system reduced-motion always wins.</p>
                             <p class="display-options-subheading">Note background</p>
                             ${this.surfaceSelectHtml('card')}
                             <p class="display-options-row-hint">Texture for every note. Any single note can still override it from its toolbar.</p>
@@ -948,6 +959,7 @@ export const DisplayOptions = {
         bindToggle('display-opt-ruler-h', 'showRulerHorizontal');
         bindToggle('display-opt-ruler-v', 'showRulerVertical');
         bindToggle('display-opt-use-category-colors', 'useCategoryColors');
+        bindToggle('display-opt-bg-animations', 'backgroundAnimations');
 
         SIDEBAR_MODULE_TOGGLES.forEach(({ id }) => {
             root.querySelector(`#display-opt-module-${id}`)?.addEventListener('change', (e) => {

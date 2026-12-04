@@ -85,6 +85,77 @@ describe('theme surface css · decoupling', () => {
     });
 });
 
+describe('theme surface css · material ambience', () => {
+    // Ambience (animated star/glow layers) is the same contract as texture: the
+    // material owns it. When it lived on the theme, borrowing e.g. Night Sky from
+    // any other theme gave you the gradient but a perfectly still sky.
+    it('animates the starry-sky layers from the night-sky material', () => {
+        assert.match(css, /html\[data-desktop-surface="night-sky"\] #app-canvas::before/);
+        assert.match(css, /html\[data-desktop-surface="night-sky"\] #app-canvas::after/);
+        assert.match(css, /animation:\s*night-sky-twinkle-slow/);
+        assert.match(css, /animation:\s*night-sky-twinkle-fast/);
+    });
+
+    it('animates the glow layers from the nebula material', () => {
+        assert.match(css, /html\[data-desktop-surface="nebula"\] #app-canvas::before/);
+        assert.match(css, /html\[data-desktop-surface="nebula"\] #app-canvas::after/);
+        assert.match(css, /animation:\s*nebula-glow-slow/);
+        assert.match(css, /animation:\s*nebula-glow-fast/);
+    });
+
+    it('keeps animated layers out of theme-keyed selectors', () => {
+        assert.equal(
+            /html\[data-app-theme="[^"]+"\][^{]*#app-canvas::(before|after)/.test(css),
+            false,
+            'an animated #app-canvas layer is still keyed on data-app-theme'
+        );
+    });
+
+    it('bakes the matrix scanlines into the material image instead of a pseudo-element', () => {
+        // Only one desktop material is active at a time, so a scanline ::after
+        // would collide with the animated layers. A repeating gradient can't.
+        assert.match(css, /html\[data-desktop-surface="matrix"\]\s*\{[^}]*--desktop-surface-image:[^}]*repeating-linear-gradient\(/);
+        assert.equal(/html\[data-desktop-surface="matrix"\][^{]*::(before|after)/.test(css), false);
+    });
+
+    it('declares every ambience keyframe in the MOTION section', () => {
+        const motion = themesCss.indexOf('MOTION — surface ambience');
+        assert.ok(motion > 0, 'missing MOTION section header');
+        for (const name of ['night-sky-twinkle-slow', 'night-sky-twinkle-fast', 'nebula-glow-slow', 'nebula-glow-fast']) {
+            assert.ok(themesCss.indexOf(`@keyframes ${name}`) > motion, `${name} is declared outside the MOTION section`);
+        }
+    });
+
+    it('freezes ambience for reduced motion and for the in-app toggle alike', () => {
+        // Both gates must freeze without hiding: opacity falls back to the
+        // material's static value so the texture still reads.
+        assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*#app-canvas::before,\s*#app-canvas::after \{\s*animation: none !important;\s*opacity: var\(--desktop-surface-static-opacity/);
+        assert.match(css, /html\[data-bg-animations="0"\] #app-canvas::before,\s*html\[data-bg-animations="0"\] #app-canvas::after \{\s*animation: none !important;\s*opacity: var\(--desktop-surface-static-opacity/);
+    });
+});
+
+describe('theme surface css · cabinet garnish', () => {
+    // The push-pin / LED dots on filed chips were keyed on the theme too, so a
+    // material borrowed from another theme lost its garnish.
+    it('keys every chip ornament on the drawer surface', () => {
+        for (const material of SURFACE_MATERIALS.filter((m) => m.kinds.includes('drawer'))) {
+            assert.match(
+                css,
+                new RegExp(`html\\[data-drawer-surface="${material.id}"\\] \\.file-cabinet-filed-chip::after`),
+                `missing chip ornament for drawer material: ${material.id}`
+            );
+        }
+    });
+
+    it('leaves no theme-keyed chip ornament behind', () => {
+        assert.equal(
+            /html\[data-app-theme="[^"]+"\][^{]*\.file-cabinet-filed-chip::after/.test(css),
+            false,
+            'a chip ornament is still keyed on data-app-theme'
+        );
+    });
+});
+
 describe('theme surface css · folder materials', () => {
     it('are no longer locked away from fancy themes', () => {
         assert.equal(fileCabinetCss.includes('html:not([data-theme-skin="1"])'), false);

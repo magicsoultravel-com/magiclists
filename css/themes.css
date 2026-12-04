@@ -191,7 +191,7 @@ html[data-theme-skin="1"] .card-act--cal.is-on {
     color: var(--theme-cal-on-fg, var(--accent));
 }
 
-/* Monochrome — surface images + unique effects */
+/* Monochrome — palette, chrome texture, accents */
 html[data-app-theme="monochrome"] .mini-card .category-name,
 html[data-app-theme="monochrome"] .mini-card .editor-created-date,
 html[data-app-theme="monochrome"] .mini-card .editor-note-lines,
@@ -210,7 +210,7 @@ html[data-app-theme="monochrome"] {
     --scrollbar-thumb-hover: color-mix(in srgb, #d4d4d8 55%, var(--border-color));
 }
 
-/* Matrix — surface images + unique effects */
+/* Matrix — palette, chrome texture, accents */
 html[data-app-theme="matrix"] {
     --scrollbar-thumb: color-mix(in srgb, #39ff65 35%, var(--border-color));
     --scrollbar-thumb-hover: color-mix(in srgb, #39ff65 52%, var(--border-color));
@@ -268,22 +268,6 @@ html[data-app-theme="matrix"][data-note-font="default"] #editor-overlay .editor-
     text-shadow: none;
 }
 
-html[data-app-theme="matrix"] #app-canvas::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.04;
-    background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0, 0, 0, 0.45) 2px,
-        rgba(0, 0, 0, 0.45) 4px
-    );
-}
-
 html[data-app-theme="matrix"]:not([data-note-font="default"]) .mini-card .mini-card-title,
 html[data-app-theme="matrix"]:not([data-note-font="default"]) #editor-overlay .mini-card-title {
     text-shadow: 0 0 4px rgba(57, 255, 101, 0.18);
@@ -300,7 +284,7 @@ html[data-app-theme="matrix"] .tool-chip {
     border-color: rgba(57, 255, 101, 0.22);
 }
 
-/* Casual — surface images + unique effects */
+/* Casual — palette, chrome texture, accents */
 html[data-app-theme="casual"] {
 }
 
@@ -324,7 +308,7 @@ html[data-app-theme="casual-dark"][data-note-font="default"] {
     font-family: 'Patrick Hand', 'Segoe Print', 'Comic Neue', cursive;
 }
 
-/* Casual Dark — surface images + unique effects */
+/* Casual Dark — palette, chrome texture, accents */
 html[data-app-theme="casual-dark"] {
 }
 
@@ -343,22 +327,9 @@ html[data-app-theme="casual-dark"][data-note-font="default"] #editor-overlay .ed
     line-height: 1.35rem;
 }
 
-/* Wood — surface images + unique effects */
+/* Wood — palette, chrome texture, accents */
 html[data-app-theme="wood"] {
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(120, 60, 30, 0.5), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(30, 15, 5, 0.35), transparent 45%), radial-gradient(circle at 50% 50%, rgba(90, 45, 20, 0.15), transparent 70%);
-}
-
-html[data-app-theme="wood"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #e8c84a, #c9a227 60%, #8b6914);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 html[data-app-theme="wood"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -427,22 +398,9 @@ html[data-app-theme="corkboard"] .sheet-grid-wrap {
     --sheet-grid-border: color-mix(in srgb, var(--border-color) 38%, transparent);
 }
 
-/* Corkboard — surface images + unique effects */
+/* Corkboard — palette, chrome texture, accents */
 html[data-app-theme="corkboard"] {
     --chrome-surface-image: radial-gradient(ellipse 100% 80% at 30% 20%, rgba(100, 70, 40, 0.35), transparent 50%), radial-gradient(ellipse 80% 60% at 80% 80%, rgba(40, 25, 10, 0.25), transparent 45%);
-}
-
-html[data-app-theme="corkboard"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #e05040, #c0392b 60%, #8b2820);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 html[data-app-theme="corkboard"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -465,22 +423,9 @@ html[data-app-theme="corkboard"] .quick-actions-grid .btn--icon.active { color: 
 
 html[data-app-theme="corkboard"] #btn-drawing-mode.active { background: color-mix(in srgb, #c0392b 28%, transparent); }
 
-/* Slate — surface images + unique effects */
+/* Slate — palette, chrome texture, accents */
 html[data-app-theme="slate"] {
     --chrome-surface-image: radial-gradient(ellipse 100% 70% at 20% 30%, rgba(60, 80, 65, 0.3), transparent 50%), radial-gradient(ellipse 80% 60% at 80% 70%, rgba(0, 0, 0, 0.25), transparent 45%);
-}
-
-html[data-app-theme="slate"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #e8dcb0, #d4c896 60%, #a89868);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 html[data-app-theme="slate"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -503,22 +448,9 @@ html[data-app-theme="slate"] .quick-actions-grid .btn--icon.active { color: #1e2
 
 html[data-app-theme="slate"] #btn-drawing-mode.active { background: color-mix(in srgb, #d4c896 28%, transparent); }
 
-/* Library — surface images + unique effects */
+/* Library — palette, chrome texture, accents */
 html[data-app-theme="library"] {
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(100, 50, 35, 0.45), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(30, 12, 8, 0.35), transparent 45%);
-}
-
-html[data-app-theme="library"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #e8c84a, #c9a227 60%, #8b6914);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 html[data-app-theme="library"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -541,22 +473,9 @@ html[data-app-theme="library"] .quick-actions-grid .btn--icon.active { color: #f
 
 html[data-app-theme="library"] #btn-drawing-mode.active { background: color-mix(in srgb, #3d6b4f 28%, transparent); }
 
-/* Parchment — surface images + unique effects */
+/* Parchment — palette, chrome texture, accents */
 html[data-app-theme="parchment"] {
     --chrome-surface-image: radial-gradient(ellipse 120% 80% at 20% 30%, rgba(100, 55, 30, 0.4), transparent 50%), radial-gradient(ellipse 100% 70% at 80% 70%, rgba(25, 12, 5, 0.35), transparent 45%);
-}
-
-html[data-app-theme="parchment"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #c06050, #9a4a3a 60%, #6a3028);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 html[data-app-theme="parchment"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -579,22 +498,9 @@ html[data-app-theme="parchment"] .quick-actions-grid .btn--icon.active { color: 
 
 html[data-app-theme="parchment"] #btn-drawing-mode.active { background: color-mix(in srgb, #9a4a3a 28%, transparent); }
 
-/* Neon — surface images + unique effects */
+/* Neon — palette, chrome texture, accents */
 html[data-app-theme="neon"] {
     --chrome-surface-image: none;
-}
-
-html[data-app-theme="neon"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #80e0f0, #5ec8d8 60%, #4098a8);
-    box-shadow: 0 0 4px rgba(94, 200, 216, 0.2);
 }
 
 html[data-app-theme="neon"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -617,22 +523,9 @@ html[data-app-theme="neon"] .quick-actions-grid .btn--icon.active { color: #e8f4
 
 html[data-app-theme="neon"] #btn-drawing-mode.active { background: color-mix(in srgb, #5ec8d8 28%, transparent); }
 
-/* Miami — surface images + unique effects */
+/* Miami — palette, chrome texture, accents */
 html[data-app-theme="miami"] {
     --chrome-surface-image: linear-gradient(180deg, rgba(45, 212, 244, 0.07) 0%, rgba(244, 114, 182, 0.1) 48%, rgba(45, 212, 244, 0.05) 100%);
-}
-
-html[data-app-theme="miami"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #f9a8d4, #f472b6 60%, #db2777);
-    box-shadow: 0 0 5px rgba(244, 114, 182, 0.35);
 }
 
 html[data-app-theme="miami"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -661,7 +554,7 @@ html[data-app-theme="miami"] #btn-drawing-mode.active {
     background: linear-gradient(135deg, color-mix(in srgb, #2dd4f4 28%, transparent), color-mix(in srgb, #f472b6 18%, transparent));
 }
 
-/* Spaceship — surface images + unique effects */
+/* Spaceship — palette, chrome texture, accents */
 html[data-app-theme="spaceship"] {
     --chrome-surface-image: repeating-linear-gradient(180deg, transparent 0, transparent 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), linear-gradient(180deg, #1e242e 0%, #161c24 100%);
 }
@@ -672,19 +565,6 @@ html[data-app-theme="spaceship"] #editor-overlay .editor-note-shell,
 html[data-app-theme="spaceship"] .calendar-note-item,
 html[data-app-theme="spaceship"] .calendar-hour-note {
     border-top: 2px solid #e8922a;
-}
-
-html[data-app-theme="spaceship"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 6px;
-    height: 3px;
-    border-radius: 1px;
-    background: linear-gradient(180deg, #f0a840, #e8922a 60%, #c07018);
-    box-shadow: 0 0 4px rgba(232, 146, 42, 0.35);
 }
 
 html[data-app-theme="spaceship"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -707,67 +587,9 @@ html[data-app-theme="spaceship"] .quick-actions-grid .btn--icon.active { color: 
 
 html[data-app-theme="spaceship"] #btn-drawing-mode.active { background: color-mix(in srgb, #e8922a 28%, transparent); }
 
-/* Night Sky — surface images + unique effects */
+/* Night Sky — palette, chrome texture, accents */
 html[data-app-theme="night-sky"] {
     --chrome-surface-image: radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.12), transparent), radial-gradient(1px 1px at 70% 60%, rgba(255, 255, 255, 0.08), transparent), radial-gradient(1px 1px at 45% 85%, rgba(255, 255, 255, 0.1), transparent), linear-gradient(180deg, #0e1628 0%, #080e1a 100%);
-}
-
-html[data-app-theme="night-sky"] #app-canvas::before,
-html[data-app-theme="night-sky"] #app-canvas.file-cabinet-bottom::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-        radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, 0.95), transparent),
-        radial-gradient(1px 1px at 22% 38%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1px 1px at 41% 8%, rgba(255, 255, 255, 0.85), transparent),
-        radial-gradient(1.5px 1.5px at 58% 28%, rgba(255, 255, 255, 0.6), transparent),
-        radial-gradient(1px 1px at 72% 52%, rgba(255, 255, 255, 0.75), transparent),
-        radial-gradient(1px 1px at 15% 68%, rgba(255, 255, 255, 0.55), transparent),
-        radial-gradient(1px 1px at 36% 82%, rgba(255, 255, 255, 0.8), transparent),
-        radial-gradient(1px 1px at 63% 72%, rgba(255, 255, 255, 0.65), transparent),
-        radial-gradient(1.5px 1.5px at 84% 18%, rgba(255, 255, 255, 0.9), transparent),
-        radial-gradient(1px 1px at 92% 44%, rgba(255, 255, 255, 0.5), transparent),
-        radial-gradient(1px 1px at 48% 48%, rgba(255, 255, 255, 0.45), transparent),
-        radial-gradient(1px 1px at 27% 55%, rgba(255, 255, 255, 0.6), transparent);
-    animation: night-sky-twinkle-slow 6s ease-in-out infinite;
-}
-
-html[data-app-theme="night-sky"] #app-canvas::after,
-html[data-app-theme="night-sky"] #app-canvas.file-cabinet-bottom::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-        radial-gradient(1px 1px at 12% 24%, rgba(200, 220, 255, 0.8), transparent),
-        radial-gradient(1.5px 1.5px at 33% 16%, rgba(255, 255, 255, 0.95), transparent),
-        radial-gradient(1px 1px at 51% 62%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1px 1px at 67% 34%, rgba(255, 255, 255, 0.55), transparent),
-        radial-gradient(1px 1px at 79% 76%, rgba(255, 255, 255, 0.85), transparent),
-        radial-gradient(1px 1px at 6% 52%, rgba(255, 255, 255, 0.5), transparent),
-        radial-gradient(1.5px 1.5px at 44% 88%, rgba(255, 248, 220, 0.75), transparent),
-        radial-gradient(1px 1px at 88% 62%, rgba(255, 255, 255, 0.65), transparent),
-        radial-gradient(1px 1px at 19% 88%, rgba(255, 255, 255, 0.4), transparent),
-        radial-gradient(1px 1px at 55% 22%, rgba(255, 255, 255, 0.72), transparent),
-        radial-gradient(1px 1px at 95% 8%, rgba(255, 255, 255, 0.58), transparent);
-    animation: night-sky-twinkle-fast 3.8s ease-in-out infinite;
-}
-
-html[data-app-theme="night-sky"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #f0f4ff, #a8c8ff 55%, #6888b8);
-    box-shadow: 0 0 4px rgba(168, 200, 255, 0.45);
 }
 
 html[data-app-theme="night-sky"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -790,92 +612,12 @@ html[data-app-theme="night-sky"] .quick-actions-grid .btn--icon.active { color: 
 
 html[data-app-theme="night-sky"] #btn-drawing-mode.active { background: color-mix(in srgb, #a8c8ff 25%, transparent); }
 
-@keyframes night-sky-twinkle-slow {
-    0%, 100% { opacity: 0.3; }
-    50% { opacity: 0.9; }
-}
-
-@keyframes night-sky-twinkle-fast {
-    0%, 100% { opacity: 0.65; }
-    35% { opacity: 0.12; }
-    70% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html[data-app-theme="night-sky"] #app-canvas::before,
-    html[data-app-theme="night-sky"] #app-canvas.file-cabinet-bottom::before,
-    html[data-app-theme="night-sky"] #app-canvas::after,
-    html[data-app-theme="night-sky"] #app-canvas.file-cabinet-bottom::after {
-        animation: none;
-        opacity: 0.65;
-    }
-}
-
 /* Nebula — cosmic clouds + violet glow */
 html[data-app-theme="nebula"] {
     --chrome-surface-image:
         radial-gradient(1px 1px at 18% 25%, rgba(192, 132, 252, 0.28), transparent),
         radial-gradient(1px 1px at 65% 55%, rgba(232, 121, 249, 0.18), transparent),
         linear-gradient(180deg, rgba(192, 132, 252, 0.14) 0%, rgba(232, 121, 249, 0.1) 50%, rgba(103, 232, 249, 0.08) 100%);
-}
-
-html[data-app-theme="nebula"] #app-canvas::before,
-html[data-app-theme="nebula"] #app-canvas.file-cabinet-bottom::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-        radial-gradient(1.5px 1.5px at 10% 16%, rgba(255, 255, 255, 0.95), transparent),
-        radial-gradient(1px 1px at 26% 42%, rgba(232, 121, 249, 0.85), transparent),
-        radial-gradient(1px 1px at 44% 10%, rgba(255, 255, 255, 0.9), transparent),
-        radial-gradient(1.5px 1.5px at 61% 32%, rgba(192, 132, 252, 0.8), transparent),
-        radial-gradient(1px 1px at 74% 56%, rgba(103, 232, 249, 0.85), transparent),
-        radial-gradient(1px 1px at 18% 70%, rgba(255, 255, 255, 0.65), transparent),
-        radial-gradient(1px 1px at 38% 84%, rgba(192, 132, 252, 0.85), transparent),
-        radial-gradient(1px 1px at 66% 74%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1.5px 1.5px at 88% 22%, rgba(232, 121, 249, 0.95), transparent),
-        radial-gradient(1px 1px at 94% 48%, rgba(103, 232, 249, 0.6), transparent),
-        radial-gradient(1px 1px at 52% 50%, rgba(255, 255, 255, 0.55), transparent);
-    animation: nebula-glow-slow 7s ease-in-out infinite;
-}
-
-html[data-app-theme="nebula"] #app-canvas::after,
-html[data-app-theme="nebula"] #app-canvas.file-cabinet-bottom::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-        radial-gradient(ellipse 48% 38% at 20% 38%, rgba(168, 85, 247, 0.38), transparent 70%),
-        radial-gradient(ellipse 42% 34% at 78% 28%, rgba(236, 72, 153, 0.34), transparent 68%),
-        radial-gradient(ellipse 45% 36% at 52% 72%, rgba(34, 211, 238, 0.3), transparent 65%),
-        radial-gradient(ellipse 35% 28% at 38% 52%, rgba(192, 132, 252, 0.28), transparent 68%),
-        radial-gradient(ellipse 32% 26% at 68% 58%, rgba(244, 114, 182, 0.24), transparent 65%),
-        radial-gradient(1px 1px at 15% 28%, rgba(255, 255, 255, 0.8), transparent),
-        radial-gradient(1.5px 1.5px at 35% 18%, rgba(192, 132, 252, 0.95), transparent),
-        radial-gradient(1px 1px at 55% 64%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1px 1px at 70% 38%, rgba(232, 121, 249, 0.7), transparent),
-        radial-gradient(1px 1px at 82% 78%, rgba(103, 232, 249, 0.9), transparent),
-        radial-gradient(1px 1px at 8% 55%, rgba(255, 255, 255, 0.5), transparent),
-        radial-gradient(1.5px 1.5px at 46% 90%, rgba(232, 121, 249, 0.8), transparent),
-        radial-gradient(1px 1px at 90% 12%, rgba(255, 255, 255, 0.6), transparent);
-    animation: nebula-glow-fast 4.2s ease-in-out infinite;
-}
-
-html[data-app-theme="nebula"] .file-cabinet-filed-chip::after {
-    content: '';
-    position: absolute;
-    right: 1.65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #f5e8ff, #c084fc 55%, #a855f7);
-    box-shadow: 0 0 6px rgba(232, 121, 249, 0.45);
 }
 
 html[data-app-theme="nebula"] .file-cabinet-filed-chip.is-file-cabinet-drop-target {
@@ -902,27 +644,6 @@ html[data-app-theme="nebula"] .quick-actions-grid .btn--icon.active { color: #f8
 
 html[data-app-theme="nebula"] #btn-drawing-mode.active {
     background: linear-gradient(135deg, color-mix(in srgb, #c084fc 26%, transparent), color-mix(in srgb, #e879f9 16%, transparent));
-}
-
-@keyframes nebula-glow-slow {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 0.85; }
-}
-
-@keyframes nebula-glow-fast {
-    0%, 100% { opacity: 0.55; }
-    35% { opacity: 0.2; }
-    70% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html[data-app-theme="nebula"] #app-canvas::before,
-    html[data-app-theme="nebula"] #app-canvas.file-cabinet-bottom::before,
-    html[data-app-theme="nebula"] #app-canvas::after,
-    html[data-app-theme="nebula"] #app-canvas.file-cabinet-bottom::after {
-        animation: none;
-        opacity: 0.65;
-    }
 }
 
 /* Sheet grid — subtle header tint per theme */
@@ -1050,8 +771,13 @@ html[data-has-drawer-surface="1"]:is([data-file-cabinet-bg="smooth"], [data-file
    themeSurfaces.js writes data-{desktop,card,drawer}-surface on <html>. The fancy
    theme presets in js/themeSurfaces.js point at these same ids, so a fancy theme
    is just a palette plus a surface preset — nothing surface-related is baked into
-   the theme blocks above any more.
+   the theme blocks above any more. A material owns everything that makes it
+   recognisable: textures (vars below), ambience (animated layers, see MOTION at
+   the end of this file) and cabinet garnish (chip ornaments).
    ========================================================================== */
+html[data-desktop-surface="matrix"] {
+    --desktop-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.018) 2px, rgba(0, 0, 0, 0.018) 4px);
+}
 html[data-desktop-surface="casual"] {
     --desktop-surface-image: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.35), transparent 45%), radial-gradient(circle at 80% 70%, rgba(0, 0, 0, 0.03), transparent 40%);
 }
@@ -1084,9 +810,103 @@ html[data-desktop-surface="spaceship"] {
 }
 html[data-desktop-surface="night-sky"] {
     --desktop-surface-image: radial-gradient(1px 1px at 17% 33%, rgba(255, 255, 255, 0.35), transparent), radial-gradient(1px 1px at 53% 12%, rgba(255, 255, 255, 0.28), transparent), radial-gradient(1px 1px at 78% 58%, rgba(255, 255, 255, 0.22), transparent), radial-gradient(1px 1px at 31% 78%, rgba(255, 255, 255, 0.3), transparent), radial-gradient(1px 1px at 89% 22%, rgba(255, 255, 255, 0.25), transparent), radial-gradient(ellipse 70% 45% at 65% 12%, rgba(80, 100, 160, 0.18), transparent 58%), radial-gradient(ellipse 100% 70% at 50% 100%, rgba(4, 8, 24, 0.75), transparent 62%), linear-gradient(180deg, #060a16 0%, #0c1838 42%, #142850 68%, #0a1020 100%);
+    --desktop-surface-static-opacity: 0.65;
 }
+
+html[data-desktop-surface="night-sky"] #app-canvas::before,
+html[data-desktop-surface="night-sky"] #app-canvas.file-cabinet-bottom::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(1px 1px at 22% 38%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1px 1px at 41% 8%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 58% 28%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 72% 52%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1px 1px at 15% 68%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1px 1px at 36% 82%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 63% 72%, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(1.5px 1.5px at 84% 18%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(1px 1px at 92% 44%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1px 1px at 48% 48%, rgba(255, 255, 255, 0.45), transparent),
+        radial-gradient(1px 1px at 27% 55%, rgba(255, 255, 255, 0.6), transparent);
+    animation: night-sky-twinkle-slow 6s ease-in-out infinite;
+}
+
+html[data-desktop-surface="night-sky"] #app-canvas::after,
+html[data-desktop-surface="night-sky"] #app-canvas.file-cabinet-bottom::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        radial-gradient(1px 1px at 12% 24%, rgba(200, 220, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 33% 16%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(1px 1px at 51% 62%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1px 1px at 67% 34%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1px 1px at 79% 76%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1px 1px at 6% 52%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 44% 88%, rgba(255, 248, 220, 0.75), transparent),
+        radial-gradient(1px 1px at 88% 62%, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(1px 1px at 19% 88%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(1px 1px at 55% 22%, rgba(255, 255, 255, 0.72), transparent),
+        radial-gradient(1px 1px at 95% 8%, rgba(255, 255, 255, 0.58), transparent);
+    animation: night-sky-twinkle-fast 3.8s ease-in-out infinite;
+}
+
 html[data-desktop-surface="nebula"] {
     --desktop-surface-image: radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.7), transparent), radial-gradient(1px 1px at 38% 14%, rgba(255, 240, 255, 0.55), transparent), radial-gradient(1px 1px at 58% 48%, rgba(192, 132, 252, 0.55), transparent), radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.65), transparent), radial-gradient(1px 1px at 88% 62%, rgba(103, 232, 249, 0.5), transparent), radial-gradient(1px 1px at 24% 72%, rgba(232, 121, 249, 0.45), transparent), radial-gradient(1px 1px at 46% 88%, rgba(255, 255, 255, 0.4), transparent), radial-gradient(ellipse 70% 55% at 18% 28%, rgba(168, 85, 247, 0.55), transparent 62%), radial-gradient(ellipse 65% 50% at 82% 22%, rgba(236, 72, 153, 0.48), transparent 60%), radial-gradient(ellipse 75% 55% at 55% 68%, rgba(34, 211, 238, 0.42), transparent 62%), radial-gradient(ellipse 50% 40% at 40% 45%, rgba(192, 132, 252, 0.4), transparent 58%), radial-gradient(ellipse 45% 35% at 70% 55%, rgba(244, 114, 182, 0.35), transparent 55%), radial-gradient(ellipse 55% 42% at 30% 78%, rgba(99, 102, 241, 0.38), transparent 58%), radial-gradient(ellipse 100% 70% at 50% 100%, rgba(60, 20, 100, 0.65), transparent 58%), linear-gradient(180deg, #1a0a38 0%, #2a1050 28%, #1e1848 55%, #0c1838 78%, #080414 100%);
+    --desktop-surface-static-opacity: 0.65;
+}
+
+html[data-desktop-surface="nebula"] #app-canvas::before,
+html[data-desktop-surface="nebula"] #app-canvas.file-cabinet-bottom::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        radial-gradient(1.5px 1.5px at 10% 16%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(1px 1px at 26% 42%, rgba(232, 121, 249, 0.85), transparent),
+        radial-gradient(1px 1px at 44% 10%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(1.5px 1.5px at 61% 32%, rgba(192, 132, 252, 0.8), transparent),
+        radial-gradient(1px 1px at 74% 56%, rgba(103, 232, 249, 0.85), transparent),
+        radial-gradient(1px 1px at 18% 70%, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(1px 1px at 38% 84%, rgba(192, 132, 252, 0.85), transparent),
+        radial-gradient(1px 1px at 66% 74%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 88% 22%, rgba(232, 121, 249, 0.95), transparent),
+        radial-gradient(1px 1px at 94% 48%, rgba(103, 232, 249, 0.6), transparent),
+        radial-gradient(1px 1px at 52% 50%, rgba(255, 255, 255, 0.55), transparent);
+    animation: nebula-glow-slow 7s ease-in-out infinite;
+}
+
+html[data-desktop-surface="nebula"] #app-canvas::after,
+html[data-desktop-surface="nebula"] #app-canvas.file-cabinet-bottom::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        radial-gradient(ellipse 48% 38% at 20% 38%, rgba(168, 85, 247, 0.38), transparent 70%),
+        radial-gradient(ellipse 42% 34% at 78% 28%, rgba(236, 72, 153, 0.34), transparent 68%),
+        radial-gradient(ellipse 45% 36% at 52% 72%, rgba(34, 211, 238, 0.3), transparent 65%),
+        radial-gradient(ellipse 35% 28% at 38% 52%, rgba(192, 132, 252, 0.28), transparent 68%),
+        radial-gradient(ellipse 32% 26% at 68% 58%, rgba(244, 114, 182, 0.24), transparent 65%),
+        radial-gradient(1px 1px at 15% 28%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 35% 18%, rgba(192, 132, 252, 0.95), transparent),
+        radial-gradient(1px 1px at 55% 64%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1px 1px at 70% 38%, rgba(232, 121, 249, 0.7), transparent),
+        radial-gradient(1px 1px at 82% 78%, rgba(103, 232, 249, 0.9), transparent),
+        radial-gradient(1px 1px at 8% 55%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 46% 90%, rgba(232, 121, 249, 0.8), transparent),
+        radial-gradient(1px 1px at 90% 12%, rgba(255, 255, 255, 0.6), transparent);
+    animation: nebula-glow-fast 4.2s ease-in-out infinite;
 }
 
 [data-card-surface="casual"] {
@@ -1152,40 +972,223 @@ html[data-drawer-surface="wood"] {
     --file-cabinet-chip-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px );
     --file-cabinet-category-surface-image: repeating-linear-gradient( 0deg, transparent 0, transparent 3px, rgba(80, 50, 20, 0.05) 3px, rgba(80, 50, 20, 0.05) 4px );
 }
+
+html[data-drawer-surface="wood"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8c84a, #c9a227 60%, #8b6914);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html[data-drawer-surface="corkboard"] {
     --file-cabinet-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
     --file-cabinet-chip-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(60, 35, 15, 0.08) 0, rgba(60, 35, 15, 0.08) 1px, transparent 1px, transparent 3px);
     --file-cabinet-category-surface-image: repeating-radial-gradient(circle at 50% 50%, rgba(80, 50, 25, 0.06) 0, rgba(80, 50, 25, 0.06) 1px, transparent 1px, transparent 4px);
 }
+
+html[data-drawer-surface="corkboard"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e05040, #c0392b 60%, #8b2820);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html[data-drawer-surface="slate"] {
     --file-cabinet-category-surface-image: none;
 }
+
+html[data-drawer-surface="slate"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8dcb0, #d4c896 60%, #a89868);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html[data-drawer-surface="library"] {
     --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 6px, rgba(0, 0, 0, 0.04) 6px, rgba(0, 0, 0, 0.04) 7px);
     --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
     --file-cabinet-category-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(0, 0, 0, 0.05) 3px, rgba(0, 0, 0, 0.05) 4px);
 }
+
+html[data-drawer-surface="library"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8c84a, #c9a227 60%, #8b6914);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html[data-drawer-surface="parchment"] {
     --file-cabinet-chip-surface-image: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 3px);
     --file-cabinet-category-surface-image: linear-gradient(180deg, rgba(240, 225, 180, 0.15) 0%, rgba(160, 130, 90, 0.1) 100%);
 }
+
+html[data-drawer-surface="parchment"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #c06050, #9a4a3a 60%, #6a3028);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
 html[data-drawer-surface="neon"] {
     --file-cabinet-category-surface-image: none;
 }
+
+html[data-drawer-surface="neon"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #80e0f0, #5ec8d8 60%, #4098a8);
+    box-shadow: 0 0 4px rgba(94, 200, 216, 0.2);
+}
+
 html[data-drawer-surface="miami"] {
     --file-cabinet-surface-image: linear-gradient(90deg, rgba(45, 212, 244, 0.04) 0%, rgba(244, 114, 182, 0.04) 100%);
     --file-cabinet-category-surface-image: none;
 }
+
+html[data-drawer-surface="miami"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f9a8d4, #f472b6 60%, #db2777);
+    box-shadow: 0 0 5px rgba(244, 114, 182, 0.35);
+}
+
 html[data-drawer-surface="spaceship"] {
     --file-cabinet-surface-image: repeating-linear-gradient(90deg, transparent 0, transparent 11px, rgba(255, 255, 255, 0.02) 11px, rgba(255, 255, 255, 0.02) 12px);
     --file-cabinet-category-surface-image: none;
 }
+
+html[data-drawer-surface="spaceship"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 3px;
+    border-radius: 1px;
+    background: linear-gradient(180deg, #f0a840, #e8922a 60%, #c07018);
+    box-shadow: 0 0 4px rgba(232, 146, 42, 0.35);
+}
+
 html[data-drawer-surface="night-sky"] {
     --file-cabinet-surface-image: radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.06), transparent), radial-gradient(1px 1px at 60% 40%, rgba(255, 255, 255, 0.05), transparent);
     --file-cabinet-category-surface-image: none;
 }
+
+html[data-drawer-surface="night-sky"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f0f4ff, #a8c8ff 55%, #6888b8);
+    box-shadow: 0 0 4px rgba(168, 200, 255, 0.45);
+}
+
 html[data-drawer-surface="nebula"] {
     --file-cabinet-surface-image: radial-gradient(ellipse 80% 60% at 30% 40%, rgba(192, 132, 252, 0.12), transparent), radial-gradient(ellipse 60% 50% at 80% 70%, rgba(232, 121, 249, 0.1), transparent);
     --file-cabinet-category-surface-image: none;
 }
 
+html[data-drawer-surface="nebula"] .file-cabinet-filed-chip::after {
+    content: '';
+    position: absolute;
+    right: 1.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f5e8ff, #c084fc 55%, #a855f7);
+    box-shadow: 0 0 6px rgba(232, 121, 249, 0.45);
+}
+
+/* ==========================================================================
+   MOTION — surface ambience
+
+   Animated materials (night-sky, nebula) keep their keyframes next to the
+   layers they drive. Those layers never vanish when motion is unavailable: the
+   OS reduced-motion preference and the in-app "Background animations" toggle
+   land on the same declarations, freezing each layer at
+   --desktop-surface-static-opacity so the material still reads.
+   ========================================================================== */
+@keyframes night-sky-twinkle-slow {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.9; }
+}
+
+@keyframes night-sky-twinkle-fast {
+    0%, 100% { opacity: 0.65; }
+    35% { opacity: 0.12; }
+    70% { opacity: 1; }
+}
+
+@keyframes nebula-glow-slow {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.85; }
+}
+
+@keyframes nebula-glow-fast {
+    0%, 100% { opacity: 0.55; }
+    35% { opacity: 0.2; }
+    70% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #app-canvas::before,
+    #app-canvas::after {
+        animation: none !important;
+        opacity: var(--desktop-surface-static-opacity, 0.65);
+    }
+}
+
+html[data-bg-animations="0"] #app-canvas::before,
+html[data-bg-animations="0"] #app-canvas::after {
+    animation: none !important;
+    opacity: var(--desktop-surface-static-opacity, 0.65);
+}

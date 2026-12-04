@@ -45,6 +45,8 @@ export const SURFACE_KIND_LABELS = {
  * entry, so choosing it can never invent a look the theme never had.
  */
 export const SURFACE_MATERIALS = [
+    // Console scanlines: the matrix theme's desktop overlay, portable now.
+    { id: 'matrix', label: 'Console scanlines', kinds: ['desktop'] },
     { id: 'casual', label: 'Ruled paper', kinds: ['desktop', 'card'] },
     { id: 'casual-dark', label: 'Ruled paper (dark)', kinds: ['desktop', 'card'] },
     { id: 'wood', label: 'Wooden desk', kinds: ['desktop', 'card', 'drawer'] },

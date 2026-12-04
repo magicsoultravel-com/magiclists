@@ -49,6 +49,7 @@ const DISPLAY_DEFAULTS = {
     popoutMode: 'pip',
     fileCabinetBg: 'smooth',
     transitionsMode: 'smooth',
+    backgroundAnimations: true,
     plannerTodayLine: { color: '#e11d48', style: 'dashed', thickness: 1.25 },
     plannerKanbanFlavour: 'release',
     sidebarModules: { ...DEFAULT_SIDEBAR_MODULES }
