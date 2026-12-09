@@ -161,4 +161,35 @@ describe('theme surface css · folder materials', () => {
         assert.equal(fileCabinetCss.includes('html:not([data-theme-skin="1"])'), false);
         assert.match(fileCabinetCss, /html:root\[data-file-cabinet-bg="striped"\]/);
     });
+
+describe('theme surface css · per-desktop picture', () => {
+    // js/desktopAppearance.js sets html[data-has-desktop-image="1"] for the active
+    // desktop only. The picture has to beat the material, the gradient and the
+    // zoom grid — css/board.css ships all three on #app-canvas.
+    it('paints the picture over material, gradient and zoom grid alike', () => {
+        assert.match(
+            css,
+            /html\[data-has-desktop-image="1"\] #app-canvas,[^{]*\{[^}]*background-image:\s*var\(--desktop-image\)/
+        );
+        assert.match(css, /html\[data-has-desktop-image="1"\] #app-canvas\.file-cabinet-bottom,/);
+        assert.match(css, /html\[data-has-desktop-image="1"\]\[data-desktop-gradient="1"\] #app-canvas\.view-grid,/);
+        assert.match(css, /html\[data-has-desktop-image="1"\] #workspace-main\.desktop-zoom-expanded #app-canvas\.view-grid/);
+    });
+
+    it('takes size and repeat from the fit variables', () => {
+        assert.match(css, /background-size:\s*var\(--desktop-image-size,\s*cover\)/);
+        assert.match(css, /background-repeat:\s*var\(--desktop-image-repeat,\s*no-repeat\)/);
+    });
+
+    it('wins by selector weight, not by !important', () => {
+        const block = css.match(/html\[data-has-desktop-image="1"\][\s\S]*?\}/);
+        assert.ok(block, 'missing the per-desktop picture rule');
+        assert.equal(block[0].includes('!important'), false, 'surface swaps must stay overridable');
+    });
+
+    it('leaves the card layer alone', () => {
+        assert.equal(/html\[data-has-desktop-image="1"\][^{]*\[data-card-surface/.test(css), false);
+    });
+});
+
 });

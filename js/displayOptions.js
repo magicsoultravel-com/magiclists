@@ -33,6 +33,7 @@ import {
     resolveBrandIconId
 } from './brandIcon.js';
 import { DesktopManager, MAX_DESKTOP_COUNT, DEFAULT_DESKTOP_COUNT } from './desktopManager.js';
+import { mountDesktopAppearancePanel, syncDesktopAppearancePanel } from './desktopAppearancePanel.js';
 import { ColorPicker, PALETTE_DESKTOP, PALETTE_NOTE, resolveNoteColor } from './colorPicker.js';
 import {
     SURFACE_CHANGED_EVENT,
@@ -256,6 +257,14 @@ export const DisplayOptions = {
         window.addEventListener(SURFACE_CHANGED_EVENT, () => {
             this.syncButtonState();
             if (this.isOpen()) this.syncModalUi();
+        });
+        /* A per-desktop override repaints the board itself (desktopAppearance.js);
+           the open modal only has to refresh the block that just changed. */
+        window.addEventListener('desktop:appearance_changed', () => {
+            if (this.isOpen()) syncDesktopAppearancePanel();
+        });
+        window.addEventListener('desktop:changed', () => {
+            if (this.isOpen()) this.syncDesktopTiles(this.overlay);
         });
         window.addEventListener('customization:reset', () => {
             this.options = readDisplayOptions();
@@ -610,6 +619,8 @@ export const DisplayOptions = {
                 check.disabled = !removable && !nextOnly;
             }
         });
+        /* The override block below the grid always edits the desktop on screen. */
+        mountDesktopAppearancePanel(root.querySelector('[data-desktop-appearance-slot]'));
     },
 
     confirmRemoveDesktopWithNotes(desktopId, items) {
@@ -671,7 +682,8 @@ export const DisplayOptions = {
                 <button type="button" class="display-opt-desktop-color-btn" data-desktop-color="${i}" title="Desktop ${i} color" aria-label="Choose color for desktop ${i}">${CARD_ICONS.color}</button>
             </div>`);
         }
-        return `<div class="display-opt-desktops-grid" role="group" aria-label="Desktops">${tiles.join('')}</div>`;
+        return `<div class="display-opt-desktops-grid" role="group" aria-label="Desktops">${tiles.join('')}</div>
+            <div data-desktop-appearance-slot></div>`;
     },
 
     fileCabinetBgRowHtml() {

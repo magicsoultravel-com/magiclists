@@ -68,11 +68,24 @@ const VIEW_TITLES = Object.freeze({
     list: 'List view'
 });
 
+/** Shown in the grid when the library is empty (index.html ships the same string). */
+const EMPTY_LIBRARY_TEXT = 'No media yet. Upload, paste (Ctrl+V), or drop files here.';
+/** Pick mode must clear the Display Options overlay (z-index 1100). */
+const PICK_MODE_Z = 1150;
+
 let panel = null;
 let notePickerOverlay = null;
 let selectedId = null;
 let attachNoteId = null;
 let notePickerOpen = false;
+/**
+ * "Pick one picture" mode (per-desktop backgrounds): the grid is filtered to
+ * images, the chip shows what is being picked and the first pick closes the panel.
+ * @type {string|null}
+ */
+let pickLabel = null;
+/** @type {null | ((result: { mediaId: string }) => void)} */
+let pickHandler = null;
 /** @type {Set<string>} object URL keys currently claimed by this panel */
 let claimedUrlKeys = new Set();
 /** @type {null | (() => object[])} */
@@ -335,6 +348,12 @@ export function isNotePickerOpen() {
 
 function bringPanelFront() {
     if (!panel) return;
+    if (pickHandler) {
+        /* Pick mode is opened from the Display Options modal (z-index 1100); the
+           shared desktop stack tops out around 100, so raise it above overlays. */
+        panel.style.setProperty('z-index', String(PICK_MODE_Z), 'important');
+        return;
+    }
     raiseDesktopElement(panel);
 }
 
@@ -637,10 +656,15 @@ export const MediaLibraryOverlay = {
     },
 
     /**
-     * @param {{ attachNoteId?: string|null, selectMediaId?: string|null }} [opts]
+     * @param {{ attachNoteId?: string|null, selectMediaId?: string|null, keepPick?: boolean }} [opts]
      */
     async open(opts = {}) {
         if (!panel) return;
+        if (!opts.keepPick) {
+            /* A plain open is not a pick — never leave a stale callback armed. */
+            pickLabel = null;
+            pickHandler = null;
+        }
         if (opts.attachNoteId) {
             attachNoteId = opts.attachNoteId;
         }
@@ -657,19 +681,63 @@ export const MediaLibraryOverlay = {
 
     close() {
         if (!panel) return;
+        const wasPicking = Boolean(pickHandler);
         savePanelGeom();
         panel.classList.remove('is-open');
         panel.classList.add('is-hidden');
         selectedId = null;
         attachNoteId = null;
         notePickerOpen = false;
+        pickLabel = null;
+        pickHandler = null;
+        /* Pick mode raised the panel above the overlays; hand it back to the
+           shared desktop stack for the next (normal) open. */
+        if (wasPicking) panel.style.removeProperty('z-index');
         releaseAllClaimedUrls();
         this.closeNotePicker();
+    },
+
+    /**
+     * Pick exactly one picture and report it. Same dialog, filtered to images —
+     * the per-desktop background picker (js/desktopAppearancePanel.js) uses this
+     * instead of a second, near-identical media browser.
+     *
+     * @param {{ label?: string, onPick: (result: { mediaId: string }) => void, selectMediaId?: string }} opts
+     */
+    async openPicker({ label = 'Choose a picture', onPick, selectMediaId = null } = {}) {
+        if (!panel || typeof onPick !== 'function') return;
+        pickLabel = label;
+        pickHandler = onPick;
+        attachNoteId = null;
+        if (selectMediaId) selectedId = selectMediaId;
+        await this.open({ selectMediaId, keepPick: true });
     },
 
     syncAttachControls() {
         const chip = panel?.querySelector('[data-media-attach-chip]');
         const attachBtn = panel?.querySelector('[data-media-lib-attach]');
+        if (pickHandler) {
+            /* Pick mode reuses the attach chip: it names the target and offers cancel. */
+            if (chip) {
+                chip.classList.remove('is-hidden');
+                chip.innerHTML = `
+                    <span class="media-lib-attach-chip__label">Pick for</span>
+                    <span class="media-lib-attach-chip__title">${escapeHTML(pickLabel || 'desktop background')}</span>
+                    <button type="button" class="card-act media-lib-attach-chip__clear" data-media-pick-cancel title="Cancel" aria-label="Cancel">${CARD_ICONS.close}</button>
+                `;
+                chip.querySelector('[data-media-pick-cancel]')?.addEventListener('click', () => {
+                    pickLabel = null;
+                    pickHandler = null;
+                    this.syncAttachControls();
+                    this.refresh();
+                });
+            }
+            if (attachBtn) {
+                attachBtn.classList.add('is-hidden');
+                attachBtn.disabled = true;
+            }
+            return;
+        }
         let clearedAttach = false;
         if (attachNoteId && !liveItem(attachNoteId)) {
             attachNoteId = null;
@@ -806,7 +874,11 @@ export const MediaLibraryOverlay = {
         if (!panel) return;
         this.syncAttachControls();
         const { mode, dir } = loadSortPrefs();
-        const items = sortMediaItems(await listMedia(), mode, dir);
+        const allItems = sortMediaItems(await listMedia(), mode, dir);
+        /* Pick mode only offers pictures — a PDF can never be a desktop background. */
+        const items = pickHandler
+            ? allItems.filter((item) => String(item.mime || '').startsWith('image/') && !item.blobMissing)
+            : allItems;
         const grid = panel.querySelector('[data-media-lib-grid]');
         const empty = panel.querySelector('[data-media-lib-empty]');
         const dropHint = panel.querySelector('[data-media-lib-drop-hint]');
@@ -816,9 +888,14 @@ export const MediaLibraryOverlay = {
                 ? `Media library (${items.length})`
                 : 'Media library';
         }
+        if (empty) {
+            empty.textContent = pickHandler
+                ? 'No pictures yet. Upload, paste (Ctrl+V), or drop an image here.'
+                : EMPTY_LIBRARY_TEXT;
+        }
         syncSortButtons();
         syncViewButtons();
-        syncFooterStats(items);
+        syncFooterStats(allItems);
 
         if (!items.length) {
             if (grid) grid.innerHTML = '';
@@ -904,6 +981,16 @@ export const MediaLibraryOverlay = {
                 btn.addEventListener('click', () => {
                     const tile = btn.closest('[data-media-id]');
                     if (!tile) return;
+                    if (pickHandler) {
+                        /* One click, one answer: hand the id back and get out of the way. */
+                        const mediaId = tile.dataset.mediaId;
+                        const onPick = pickHandler;
+                        pickLabel = null;
+                        pickHandler = null;
+                        this.close();
+                        onPick?.({ mediaId });
+                        return;
+                    }
                     selectedId = tile.dataset.mediaId;
                     this.refresh();
                 });

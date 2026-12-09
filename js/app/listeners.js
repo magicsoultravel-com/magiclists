@@ -14,6 +14,7 @@ import {
 import { CategoriesOverlay } from '../categoriesOverlay.js';
 import { randomNoteColor } from '../colorPicker.js';
 import { DesktopDock } from '../desktopDockComponent.js';
+import { DesktopAppearance } from '../desktopAppearance.js';
 import { DesktopManager } from '../desktopManager.js';
 import { DesktopZoom } from '../desktopZoom.js';
 import { applyDisplayOptions, readDisplayOptions } from '../displayOptions.js';
@@ -332,6 +333,8 @@ export function applyVisualFromSync(app, scope) {
         /* Surface materials live in their own key but ride the 'theme' scope so
            a pick in one tab repaints every other window. */
         applyStoredSurfaces();
+        /* The active desktop may override the material that was just painted. */
+        DesktopAppearance.repaint();
     } else if (scope === 'display') {
         applyDisplayOptions(readDisplayOptions());
         DesktopZoom.apply();

@@ -31,6 +31,10 @@ This file guides automated agents and contributors editing this repository. It i
   domains. Existing channels: `item:selected_for_edit`, `item:mutation_requested`,
   `board:visibility_changed`, `desktop:changed`, `tools:desktop_bounds_changed`,
   `category:*`, `links:changed`, `calendar:add_note`.
+- Per-desktop backgrounds: `js/desktopManager.js` stores the override, `js/desktopAppearance.js` is
+  the only writer of `html[data-has-desktop-image]` / `--desktop-image*` / the desktop `--desktop-bg`
+  override, `js/desktopAppearancePanel.js` is the Display Options block. Picking a picture goes
+  through `MediaLibraryOverlay.openPicker`.
 
 ## Design (required for all UI work)
 

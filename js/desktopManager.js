@@ -1,4 +1,8 @@
-/** @module {"owns":"multi-desktop state management, desktop assignment, persistence"} */
+/**
+ * @module {"owns":"multi-desktop state management, desktop assignment, persistence, per-desktop background overrides","related":["desktopAppearance.js","desktopDockComponent.js","displayOptions.js"],"events":["desktop:changed","desktop:count_changed","desktop:colors_changed","desktop:appearance_changed"]}
+ */
+
+import { getSurfaceMaterial, SURFACE_NONE, SURFACE_THEME } from './themeSurfaces.js';
 
 const STORAGE_KEY = 'magicnotes_desktops_config';
 const DEFAULT_DESKTOP_COUNT = 3;
@@ -26,6 +30,8 @@ let _changeListeners = [];
 let _isDockPinned = false;
 let _pinListeners = [];
 let _desktopColors = [...DEFAULT_DESKTOP_COLORS];
+/** Per-desktop background overrides, index = desktopId - 1, `null` = inherit. */
+let _desktopAppearances = new Array(MAX_DESKTOP_COUNT).fill(null);
 
 function clampDesktopCount(n) {
     return Math.min(MAX_DESKTOP_COUNT, Math.max(MIN_DESKTOP_COUNT, n));
@@ -48,6 +54,52 @@ function normalizeColors(raw) {
     return next;
 }
 
+/* --------------------------------------------- per-desktop appearance model */
+
+/** `background-size` values a desktop image may use. */
+export const DESKTOP_IMAGE_FITS = ['cover', 'contain', 'repeat'];
+
+/** Surface values a per-desktop override accepts (same vocabulary as themeSurfaces). */
+export function isDesktopSurfaceValue(value) {
+    const raw = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (!raw) return false;
+    if (raw === SURFACE_THEME || raw === SURFACE_NONE) return true;
+    const material = getSurfaceMaterial(raw);
+    return Boolean(material && material.kinds.includes('desktop'));
+}
+
+/**
+ * Normalize one per-desktop override. Returns `null` when nothing is overridden,
+ * which is the documented default: the app-wide desktop material and the theme
+ * colour stay in charge until the user asks a single desktop to differ.
+ *
+ * Shape: `{ surface, color, imageId, imageFit }` — `surface` is `theme`, `none`
+ * or a desktop material id, `color` a `#rrggbb` string, `imageId` a media library
+ * id. Image wins over colour, colour over material (see desktopAppearance.js).
+ */
+export function normalizeDesktopAppearance(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const color = normalizeHexColor(raw.color, null);
+    const surface = isDesktopSurfaceValue(raw.surface)
+        ? String(raw.surface).trim().toLowerCase()
+        : null;
+    const imageId = typeof raw.imageId === 'string' && raw.imageId.trim()
+        ? raw.imageId.trim()
+        : null;
+    if (!color && !surface && !imageId) return null;
+    const imageFit = DESKTOP_IMAGE_FITS.includes(raw.imageFit) ? raw.imageFit : 'cover';
+    return { surface, color, imageId, imageFit };
+}
+
+function normalizeAppearances(raw) {
+    const next = new Array(MAX_DESKTOP_COUNT).fill(null);
+    if (!Array.isArray(raw)) return next;
+    for (let i = 0; i < MAX_DESKTOP_COUNT; i++) {
+        next[i] = normalizeDesktopAppearance(raw[i]);
+    }
+    return next;
+}
+
 // Load persisted state from localStorage
 function loadState() {
     try {
@@ -61,6 +113,7 @@ function loadState() {
             );
             _isDockPinned = parsed.dockPinned === true;
             _desktopColors = normalizeColors(parsed.colors);
+            _desktopAppearances = normalizeAppearances(parsed.appearances);
         }
     } catch {
         // Ignore parse errors, use defaults
@@ -68,6 +121,7 @@ function loadState() {
         _activeDesktop = DEFAULT_ACTIVE_DESKTOP;
         _isDockPinned = false;
         _desktopColors = [...DEFAULT_DESKTOP_COLORS];
+        _desktopAppearances = new Array(MAX_DESKTOP_COUNT).fill(null);
     }
 }
 
@@ -78,7 +132,8 @@ function persistState() {
             desktopCount: _desktopCount,
             activeDesktop: _activeDesktop,
             dockPinned: _isDockPinned,
-            colors: _desktopColors
+            colors: _desktopColors,
+            appearances: _desktopAppearances
         }));
     } catch {
         // Ignore quota errors
@@ -273,17 +328,90 @@ export const DesktopManager = {
         return true;
     },
 
+    /* ------------------------------------------- per-desktop backgrounds */
+
+    /** The override for a desktop, or `null` when it inherits the app default. */
+    getDesktopAppearance(desktopId) {
+        const n = Number(desktopId);
+        if (!Number.isInteger(n) || n < 1 || n > MAX_DESKTOP_COUNT) return null;
+        const record = _desktopAppearances[n - 1];
+        return record ? { ...record } : null;
+    },
+
+    /** Every override, indexed like colors (desktop 1 first). */
+    getDesktopAppearances() {
+        return _desktopAppearances.map((record) => (record ? { ...record } : null));
+    },
+
+    /** True when any desktop differs from the app-wide background. */
+    hasDesktopAppearances() {
+        return _desktopAppearances.some(Boolean);
+    },
+
+    /**
+     * Merge a patch into one desktop's override and repaint through
+     * `desktop:appearance_changed`. Clearing every field drops the record, which
+     * puts the desktop back on the app-wide background.
+     */
+    setDesktopAppearance(desktopId, patch = {}) {
+        const n = Number(desktopId);
+        if (!Number.isInteger(n) || n < 1 || n > MAX_DESKTOP_COUNT) return false;
+        const current = _desktopAppearances[n - 1] || { surface: null, color: null, imageId: null, imageFit: null };
+        const merged = normalizeDesktopAppearance({ ...current, ...patch });
+        const before = JSON.stringify(_desktopAppearances[n - 1] || null);
+        const after = JSON.stringify(merged);
+        if (before === after) return true;
+        _desktopAppearances[n - 1] = merged;
+        persistState();
+        window.dispatchEvent(new CustomEvent('desktop:appearance_changed', {
+            detail: { desktopId: n, appearance: merged }
+        }));
+        return true;
+    },
+
+    /** Drop one desktop's override (back to the app-wide background). */
+    clearDesktopAppearance(desktopId) {
+        return this.setDesktopAppearance(desktopId, {
+            surface: null,
+            color: null,
+            imageId: null,
+            imageFit: null
+        });
+    },
+
+    /**
+     * Drop every override — used by the customization reset.
+     * `persist: false` clears the in-memory copy only, for a reset that has
+     * already deleted the storage key and must not write it back.
+     */
+    resetAppearances({ persist = true } = {}) {
+        if (!this.hasDesktopAppearances()) return false;
+        _desktopAppearances = new Array(MAX_DESKTOP_COUNT).fill(null);
+        if (persist) persistState();
+        window.dispatchEvent(new CustomEvent('desktop:appearance_changed', {
+            detail: { desktopId: null, appearance: null, reset: true }
+        }));
+        return true;
+    },
+
     /**
      * Reset to default desktop count (3) and standard R/G/B… icon colors.
      * Migrates orphaned notes when shrinking.
      */
     resetDesktopsToDefaults(items = []) {
+        const hadAppearances = this.hasDesktopAppearances();
         _desktopColors = [...DEFAULT_DESKTOP_COLORS];
+        _desktopAppearances = new Array(MAX_DESKTOP_COUNT).fill(null);
         persistState();
         const result = this.setDesktopCount(DEFAULT_DESKTOP_COUNT, items);
         window.dispatchEvent(new CustomEvent('desktop:colors_changed', {
             detail: { reset: true }
         }));
+        if (hadAppearances) {
+            window.dispatchEvent(new CustomEvent('desktop:appearance_changed', {
+                detail: { desktopId: null, appearance: null, reset: true }
+            }));
+        }
         // When count was already default, setDesktopCount is a no-op — still refresh dock.
         if (result?.ok && result.toCount === undefined) {
             window.dispatchEvent(new CustomEvent('desktop:count_changed'));

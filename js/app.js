@@ -47,6 +47,7 @@ import { ScheduledBackup } from './scheduledBackup.js';
 import { BoardSort } from './boardSort.js';
 import { BootProgress } from './bootProgress.js';
 import { DesktopDock } from './desktopDockComponent.js';
+import { DesktopAppearance } from './desktopAppearance.js';
 import { TemplatePicker } from './templatePicker.js';
 import { readDisplayOptions } from './displayOptions.js';
 import {
@@ -94,6 +95,8 @@ class Application {
                 getItems: () => AppState.items
             });
             AppTheme.init();
+            /* After the theme + surfaces: the active desktop may override both. */
+            DesktopAppearance.init();
             readViewSessions();
             localStorage.setItem('matrix_desktop_layout', AppState.viewSettings.sortBy);
             restoreViewSession(AppState.viewSettings.sortBy);

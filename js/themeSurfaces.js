@@ -232,6 +232,21 @@ export function applyStoredSurfaces({ silent = true } = {}) {
     return resolved;
 }
 
+/**
+ * Paint one surface kind from an already-resolved material id. Per-desktop
+ * overrides (js/desktopAppearance.js) repaint the desktop kind on their own, so
+ * giving one desktop a different look never has to rewrite the global preference.
+ *
+ * @param {'desktop'|'card'|'drawer'|string[]} kinds
+ * @param {string} materialId resolved id, SURFACE_NONE to clear
+ */
+export function paintSurface(kinds, materialId, root = document.documentElement) {
+    const list = Array.isArray(kinds) ? kinds : [kinds];
+    list.forEach((kind) => {
+        if (SURFACE_KINDS.includes(kind)) applyKind(kind, materialId, root);
+    });
+}
+
 export function setSurface(kind, value, { silent = false } = {}) {
     if (!SURFACE_KINDS.includes(kind)) return readSurfacePrefs();
     const prefs = readSurfacePrefs();

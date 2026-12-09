@@ -1,6 +1,7 @@
 import { applyAppTheme, AppTheme, CUSTOM_THEME_TOKENS_KEY } from './appTheme.js';
 import { DisplayOptions } from './displayOptions.js';
 import { DesktopBackground } from './desktopBackground.js';
+import { DesktopManager } from './desktopManager.js';
 import { ChromeBackground } from './chromeBackground.js';
 import { ClockStyle } from './clockStyle.js';
 import { DesktopZoom } from './desktopZoom.js';
@@ -73,6 +74,11 @@ export function resetCustomizationToDefaults() {
 
     DesktopBackground.applyStored();
     ChromeBackground.applyStored();
+    /* The desktop config key is gone, but the manager still holds its copy in
+       memory — clear the per-desktop overrides. That dispatches
+       desktop:appearance_changed, which is what repaints the canvas
+       (js/desktopAppearance.js) with the default theme + surfaces restored above. */
+    DesktopManager.resetAppearances({ persist: false });
 
     DisplayOptions.setOptions({ ...DISPLAY_DEFAULTS });
 

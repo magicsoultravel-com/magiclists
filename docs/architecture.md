@@ -35,7 +35,7 @@ header's `events` array so they show up in the map. The high-traffic channels:
 | `item:selected_for_edit` | board / quick actions | `js/editor.js`, `js/magicFocus.js` |
 | `item:mutation_requested` | note surfaces | `js/app.js` → `js/api.js` |
 | `board:visibility_changed` | mode switches, overlays | `js/ui.js`, `js/hamburger.js` |
-| `desktop:changed`, `desktop:zoom_changed`, `desktop:count_changed` | `js/desktopManager.js` | board, dock, layout storage |
+| `desktop:changed`, `desktop:zoom_changed`, `desktop:count_changed`, `desktop:appearance_changed` | `js/desktopManager.js` | board, dock, layout storage, `js/desktopAppearance.js` (repaints the canvas) |
 | `tools:desktop_bounds_changed`, `tools:request_close` | `js/toolsManager.js` | panels, sidebar |
 | `sidebar:width_changed`, `sidebar:modules_changed` | sidebar modules | `js/ui.js`, `js/shellResize.js` |
 | `category:*` | `js/categories.js` | board, sidebar, file cabinet |

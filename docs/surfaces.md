@@ -11,7 +11,7 @@ then work inside its owner modules and reuse its chrome. New surfaces are a last
 | Sidebar detached / undock / popout | `#side-panel` (classes) | `js/sidebarDetach.js`, `js/sidebarUndock.js`, `js/sidebarModulePopout.js` | detach + reattach controls | stable |
 | File cabinet | `#file-cabinet` (runtime) on `#desktop-surface` | `js/fileCabinet.js` + `js/fileCabinet/` | drawer chrome, category rail, `is-file-cabinet-shut` / `desktop-surface--file-cabinet` | locked |
 | FABs | `#fab-create`, `#fab-scribble`, `#fab-focus-exit` | `js/app/viewChrome.js`, `js/quickScribble.js`, `js/magicFocus.js` | `.fab-create`, per-FAB guard flags | locked |
-| Desktops / multidesktop | `#desktop-surface`, `#desktop-dock-toggle`, `#desktop-dock-drawer` | `js/desktopManager.js`, `js/desktopDockComponent.js`, `js/desktopStack.js`, `js/desktopBackground.js` | dock pill + drawer, `js/desktopFloatChrome.js` | stable |
+| Desktops / multidesktop | `#desktop-surface`, `#desktop-dock-toggle`, `#desktop-dock-drawer` | `js/desktopManager.js`, `js/desktopAppearance.js`, `js/desktopAppearancePanel.js`, `js/desktopDockComponent.js`, `js/desktopStack.js`, `js/desktopBackground.js` | dock pill + drawer, `js/desktopFloatChrome.js` | stable |
 | Tools desktop | `#tools-desktop` | `js/toolsManager.js`, `js/toolPanelChrome.js`, `js/tools/registry.js` | `.tool-chip`, panel chrome, `.is-dragging` / `.is-desktop-front` | in flux |
 | magicFocus | `#magic-focus` | `js/magicFocus.js` + `js/magicFocus/` | split panes, splitters, exit FAB | stable |
 | Quick action trays | `#quick-actions-header`, `#quick-actions-zone` | `js/noteQuickActions.js`, `js/mediaQuickActions.js` | one tray, `.quick-act-header-btn` | locked |
@@ -19,8 +19,21 @@ then work inside its owner modules and reuse its chrome. New surfaces are a last
 | Drawing / magicCanvas | `#drawing-board`, `#drawing-canvas` | `js/drawingBoard.js`, `js/canvasDocument.js`, `js/canvasViewport.js`, `js/drawingToolbarMenu.js` | toolbar chip + panel, `data-drawing-mode` on `#workspace-shell` | stable |
 | Boot / loading | `#app-boot`, `#app-boot-bar`, `#app-boot-status` | `js/bootProgress.js` | the inline watchdog in `index.html` | locked |
 
-## Workspace modes
+## Desktop backgrounds
 
+Two layers, one default. The **app-wide** desktop material (`js/themeSurfaces.js`, picker in Display
+Options) and the theme's desktop colour (`--desktop-bg`, `js/desktopBackground.js`) paint every
+desktop. A **single desktop** may override that from the block under the desktop tiles: a material, a
+colour, or a media-library picture. The override lives in `magicnotes_desktops_config.appearances`
+(`js/desktopManager.js`) and `js/desktopAppearance.js` is the only writer of the resulting attributes
+(`html[data-has-desktop-image]`, `--desktop-image*`, `--desktop-bg`) — precedence is image > colour >
+material > app default. Picture picking reuses the media library in pick mode
+(`MediaLibraryOverlay.openPicker`), never a second browser.
+
+Cross-tab: the appearance rides the desktop config key, so a peer window repaints on the next theme
+visual refresh, not instantly — the same rule `desktop:colors_changed` already follows.
+
+## Workspace modes
 `AppState.workspaceMode` is `notes` or `drawing`, persisted as `matrix_workspace_mode` and owned by
 `js/app/drawingMode.js`. Switching sets `data-drawing-mode` on `#workspace-shell` and hides the
 desktop dock. The file cabinet is a *state of the notes board*, not a third mode: it hooks the

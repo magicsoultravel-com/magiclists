@@ -701,6 +701,31 @@ html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.file-c
     background-image: var(--desktop-surface-image, none);
 }
 
+/* ==========================================================================
+   PER-DESKTOP BACKGROUND IMAGE — a media-library picture on the canvas.
+
+   js/desktopAppearance.js sets html[data-has-desktop-image="1"] only while the
+   ACTIVE desktop carries an image override, and feeds --desktop-image /
+   --desktop-image-size / --desktop-image-repeat. The picture replaces whatever
+   material, gradient or zoom grid the canvas would otherwise paint, so these
+   selectors mirror the material consumers above plus the two zoom states in
+   css/board.css. Colour overrides need no rule of their own: they rewrite the
+   --desktop-bg token every surface already reads.
+   ========================================================================== */
+html[data-has-desktop-image="1"] #app-canvas,
+html[data-has-desktop-image="1"] #app-canvas.file-cabinet-bottom,
+html[data-has-desktop-image="1"][data-desktop-gradient="1"] #app-canvas.view-freeform,
+html[data-has-desktop-image="1"][data-desktop-gradient="1"] #app-canvas.view-grid,
+html[data-has-desktop-image="1"][data-desktop-gradient="1"] #app-canvas.file-cabinet-bottom.view-freeform,
+html[data-has-desktop-image="1"][data-desktop-gradient="1"] #app-canvas.file-cabinet-bottom.view-grid,
+html[data-has-desktop-image="1"] #workspace-main.desktop-zoom-expanded #app-canvas.view-freeform,
+html[data-has-desktop-image="1"] #workspace-main.desktop-zoom-expanded #app-canvas.view-grid {
+    background-image: var(--desktop-image);
+    background-size: var(--desktop-image-size, cover);
+    background-position: center center;
+    background-repeat: var(--desktop-image-repeat, no-repeat);
+}
+
 html[data-has-card-surface="1"] .mini-card,
 html[data-has-card-surface="1"] .mini-card .editor-note-shell,
 html[data-has-card-surface="1"] #editor-overlay .editor-note-shell,
