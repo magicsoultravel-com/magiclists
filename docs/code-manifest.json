@@ -100,7 +100,7 @@
     "js/colorPicker.js",
     "js/customizationReset.js",
     "js/desktopAppearance.js",
-    "js/desktopAppearancePanel.js",
+    "js/desktopAppearanceMenu.js",
     "js/desktopBackground.js",
     "js/desktopCardManager.js",
     "js/desktopDockComponent.js",
