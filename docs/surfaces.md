@@ -32,7 +32,10 @@ The override lives in `magicnotes_desktops_config.appearances` (`js/desktopManag
 (`html[data-has-desktop-image]`, `--desktop-image*`, `--desktop-bg`) — precedence is image > colour >
 material > app default. A stored picture disables the material rows instead of silently dropping the
 stored material. Picture picking reuses the media library in pick mode
-(`MediaLibraryOverlay.openPicker`), never a second browser.
+(`MediaLibraryOverlay.openPicker`), never a second browser. A stored picture offers four fits —
+**Fill** (cover, the default), **Fit** (contain), **Stretch** (`100% 100%`) and **Tile** (auto +
+repeat); `DESKTOP_IMAGE_FIT_CSS` in `js/desktopAppearance.js` is the single mapping and
+`css/themes.css` only consumes the two variables it paints.
 
 Cross-tab: the appearance rides the desktop config key, so a peer window repaints on the next theme
 visual refresh, not instantly — the same rule `desktop:colors_changed` already follows.

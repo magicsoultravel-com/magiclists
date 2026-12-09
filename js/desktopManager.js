@@ -56,8 +56,11 @@ function normalizeColors(raw) {
 
 /* --------------------------------------------- per-desktop appearance model */
 
-/** `background-size` values a desktop image may use. */
-export const DESKTOP_IMAGE_FITS = ['cover', 'contain', 'repeat'];
+/** Picture fits a desktop image may use — the tray chips read the same names. */
+export const DESKTOP_IMAGE_FITS = ['fill', 'fit', 'stretch', 'tile'];
+
+/** Saves written with the first (CSS-keyword) vocabulary keep their meaning. */
+const LEGACY_IMAGE_FITS = { cover: 'fill', contain: 'fit', repeat: 'tile' };
 
 /** Surface values a per-desktop override accepts (same vocabulary as themeSurfaces). */
 export function isDesktopSurfaceValue(value) {
@@ -75,7 +78,8 @@ export function isDesktopSurfaceValue(value) {
  *
  * Shape: `{ surface, color, imageId, imageFit }` — `surface` is `theme`, `none`
  * or a desktop material id, `color` a `#rrggbb` string, `imageId` a media library
- * id. Image wins over colour, colour over material (see desktopAppearance.js).
+ * id, `imageFit` one of `fill` | `fit` | `stretch` | `tile` (`fill` by default).
+ * Image wins over colour, colour over material (see desktopAppearance.js).
  */
 export function normalizeDesktopAppearance(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -87,7 +91,8 @@ export function normalizeDesktopAppearance(raw) {
         ? raw.imageId.trim()
         : null;
     if (!color && !surface && !imageId) return null;
-    const imageFit = DESKTOP_IMAGE_FITS.includes(raw.imageFit) ? raw.imageFit : 'cover';
+    const fitAlias = LEGACY_IMAGE_FITS[raw.imageFit] || raw.imageFit;
+    const imageFit = DESKTOP_IMAGE_FITS.includes(fitAlias) ? fitAlias : 'fill';
     return { surface, color, imageId, imageFit };
 }
 

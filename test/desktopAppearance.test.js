@@ -54,7 +54,7 @@ function installEnv() {
 installEnv();
 
 const { DesktopManager, normalizeDesktopAppearance, DESKTOP_IMAGE_FITS } = await import('../js/desktopManager.js');
-const { resolveDesktopAppearance, repaint } = await import('../js/desktopAppearance.js');
+const { resolveDesktopAppearance, repaint, DESKTOP_IMAGE_FIT_CSS } = await import('../js/desktopAppearance.js');
 const { writeSurfacePrefs } = await import('../js/themeSurfaces.js');
 const { THEME_DEFAULT_COLOR } = await import('../js/colorPicker.js');
 const { desktopAppearanceMenuHtml } = await import('../js/desktopAppearanceMenu.js');
@@ -83,7 +83,7 @@ describe('desktop appearance · normalization', () => {
 
     it('keeps a colour, a desktop material and an image id', () => {
         assert.deepEqual(normalizeDesktopAppearance({ color: '#AABBCC' }), {
-            surface: null, color: '#aabbcc', imageId: null, imageFit: 'cover'
+            surface: null, color: '#aabbcc', imageId: null, imageFit: 'fill'
         });
         assert.equal(normalizeDesktopAppearance({ surface: 'neon' }).surface, 'neon');
         assert.equal(normalizeDesktopAppearance({ imageId: ' media_1 ' }).imageId, 'media_1');
@@ -95,10 +95,18 @@ describe('desktop appearance · normalization', () => {
         assert.equal(normalizeDesktopAppearance({ surface: 'theme' }).surface, 'theme');
     });
 
-    it('falls back to cover for an unknown fit', () => {
-        assert.deepEqual(DESKTOP_IMAGE_FITS, ['cover', 'contain', 'repeat']);
-        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'bogus' }).imageFit, 'cover');
-        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'repeat' }).imageFit, 'repeat');
+    it('falls back to fill for an unknown fit', () => {
+        assert.deepEqual(DESKTOP_IMAGE_FITS, ['fill', 'fit', 'stretch', 'tile']);
+        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'bogus' }).imageFit, 'fill');
+        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'stretch' }).imageFit, 'stretch');
+    });
+
+    it('migrates the old cover / contain / repeat vocabulary', () => {
+        /* Saves made while only three fits existed must keep their look instead of
+           snapping back to Fill. */
+        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'cover' }).imageFit, 'fill');
+        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'contain' }).imageFit, 'fit');
+        assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'repeat' }).imageFit, 'tile');
     });
 });
 
@@ -120,7 +128,7 @@ describe('desktop appearance · manager storage', () => {
         DesktopManager.setDesktopAppearance(4, { surface: 'slate' });
         DesktopManager.setDesktopAppearance(4, { color: '#00ff00' });
         assert.deepEqual(DesktopManager.getDesktopAppearance(4), {
-            surface: 'slate', color: '#00ff00', imageId: null, imageFit: 'cover'
+            surface: 'slate', color: '#00ff00', imageId: null, imageFit: 'fill'
         });
     });
 
@@ -165,7 +173,7 @@ describe('desktop appearance · resolution', () => {
 
     it('inherits the app-wide material when the desktop has no override', () => {
         assert.deepEqual(resolveDesktopAppearance(2, null), {
-            surface: 'wood', color: null, imageId: null, imageFit: 'cover', inherited: true
+            surface: 'wood', color: null, imageId: null, imageFit: 'fill', inherited: true
         });
     });
 
@@ -228,6 +236,17 @@ describe('desktop appearance · painting', () => {
         assert.equal(root.style.props.has('--desktop-image'), false);
         assert.equal(root.style.props.has('--desktop-image-size'), false);
     });
+
+    it('maps every fit to its standard background-size / repeat pair', () => {
+        assert.deepEqual(DESKTOP_IMAGE_FIT_CSS, {
+            fill: { size: 'cover', repeat: 'no-repeat' },
+            fit: { size: 'contain', repeat: 'no-repeat' },
+            stretch: { size: '100% 100%', repeat: 'no-repeat' },
+            tile: { size: 'auto', repeat: 'repeat' }
+        });
+        /* Same order the tray renders, so a new fit cannot be half added. */
+        assert.deepEqual(Object.keys(DESKTOP_IMAGE_FIT_CSS), DESKTOP_IMAGE_FITS);
+    });
 });
 
 describe('desktop appearance · per-tile tray', () => {
@@ -269,7 +288,7 @@ describe('desktop appearance · per-tile tray', () => {
     });
 
     it('marks the picture, its fit, and disables the materials it outranks', () => {
-        DesktopManager.setDesktopAppearance(1, { imageId: 'media_1', imageFit: 'contain' });
+        DesktopManager.setDesktopAppearance(1, { imageId: 'media_1', imageFit: 'fit' });
         const html = desktopAppearanceMenuHtml(1);
 
         /* image > colour > material: the picture wins, but silently dropping a
@@ -277,7 +296,8 @@ describe('desktop appearance · per-tile tray', () => {
         assert.match(html, /data-appearance-surface="[a-z]+"\s+disabled>/);
         assert.equal((html.match(/is-selected/g) || []).length, 0, 'no material reads as active');
         assert.match(html, /data-appearance-image-clear/, 'a picture can be removed');
-        assert.match(html, /data-appearance-fit="contain"\s+aria-pressed="true"/);
+        assert.equal((html.match(/data-appearance-fit="/g) || []).length, 4, 'Fill / Fit / Stretch / Tile');
+        assert.match(html, /data-appearance-fit="fit"\s+aria-pressed="true"/);
         assert.match(html, /Picture<\/span>\s+<span class="display-options-row-hint">Fit<\/span>/);
     });
 });

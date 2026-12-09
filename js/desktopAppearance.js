@@ -30,9 +30,22 @@ import {
 } from './themeSurfaces.js';
 import { getObjectUrl, releaseObjectUrl, MEDIA_LIBRARY_CHANGED } from './mediaLibrary.js';
 
-/** `background-size` keyword for each stored fit. */
-const FIT_TO_SIZE = { cover: 'cover', contain: 'contain', repeat: 'auto' };
-const FIT_TO_REPEAT = { cover: 'no-repeat', contain: 'no-repeat', repeat: 'repeat' };
+/**
+ * The four picture fits and the exact CSS each produces. css/themes.css reads the
+ * two variables painted below and pins `background-position: center center` for
+ * all of them, so this table is the whole mapping.
+ *
+ *   fill    — cover, crops the edges to fill the screen (default; photos)
+ *   fit     — contain, shows the whole picture, the desktop colour shows through
+ *   stretch — 100% 100%, exactly the viewport, distorts (wallpapers sized to screen)
+ *   tile    — auto, natural size repeated (seamless patterns / textures)
+ */
+export const DESKTOP_IMAGE_FIT_CSS = {
+    fill: { size: 'cover', repeat: 'no-repeat' },
+    fit: { size: 'contain', repeat: 'no-repeat' },
+    stretch: { size: '100% 100%', repeat: 'no-repeat' },
+    tile: { size: 'auto', repeat: 'repeat' }
+};
 
 /** The media item currently claimed for the canvas (`{ id, url }`). */
 let _painted = null;
@@ -63,7 +76,7 @@ export function resolveDesktopAppearance(desktopId, appearance) {
             surface: globalDesktopMaterial(),
             color: null,
             imageId: null,
-            imageFit: 'cover',
+            imageFit: 'fill',
             inherited: true
         };
     }
@@ -73,7 +86,7 @@ export function resolveDesktopAppearance(desktopId, appearance) {
             : (record.surface ? resolveSurface('desktop', record.surface) : globalDesktopMaterial()),
         color: record.color || null,
         imageId: record.imageId || null,
-        imageFit: record.imageFit || 'cover',
+        imageFit: record.imageFit || 'fill',
         inherited: false
     };
 }
@@ -88,9 +101,10 @@ function paintImageLayer(url, fit) {
         root.style.removeProperty('--desktop-image-repeat');
         return;
     }
+    const css = DESKTOP_IMAGE_FIT_CSS[fit] || DESKTOP_IMAGE_FIT_CSS.fill;
     root.style.setProperty('--desktop-image', `url("${url}")`);
-    root.style.setProperty('--desktop-image-size', FIT_TO_SIZE[fit] || 'cover');
-    root.style.setProperty('--desktop-image-repeat', FIT_TO_REPEAT[fit] || 'no-repeat');
+    root.style.setProperty('--desktop-image-size', css.size);
+    root.style.setProperty('--desktop-image-repeat', css.repeat);
     root.dataset.hasDesktopImage = '1';
 }
 

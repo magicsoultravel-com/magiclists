@@ -17,7 +17,7 @@ import { SURFACE_THEME, readSurfacePrefs, surfaceLabel, surfaceOptions } from '.
 import { positionPopoverBelowAnchor } from './popoverPosition.js';
 import { escapeAttr, escapeHTML } from './domEscape.js';
 
-const FIT_LABELS = { cover: 'Fill', contain: 'Fit', repeat: 'Tile' };
+const FIT_LABELS = { fill: 'Fill', fit: 'Fit', stretch: 'Stretch', tile: 'Tile' };
 const DIVIDER = '<div class="color-picker-divider" role="separator"></div>';
 
 /** `--desktop-bg` as the browser resolves it, i.e. the colour an unset desktop shows. */
@@ -263,7 +263,7 @@ export const DesktopAppearanceMenu = {
                     selectMediaId,
                     onPick: ({ mediaId }) => {
                         DesktopManager.setDesktopAppearance(id, { imageId: mediaId });
-                        /* Re-open so Fill / Fit / Tile is one click away. */
+                        /* Re-open so Fill / Fit / Stretch / Tile is one click away. */
                         if (anchor?.isConnected) this.open({ anchor, desktopId: id });
                     }
                 });

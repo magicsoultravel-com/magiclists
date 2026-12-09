@@ -711,6 +711,11 @@ html[data-has-desktop-surface="1"][data-desktop-gradient="1"] #app-canvas.file-c
    selectors mirror the material consumers above plus the two zoom states in
    css/board.css. Colour overrides need no rule of their own: they rewrite the
    --desktop-bg token every surface already reads.
+
+   The four fit chips map to the industry-standard boxes (DESKTOP_IMAGE_FIT_CSS
+   in js/desktopAppearance.js): Fill = cover, Fit = contain, Stretch = 100% 100%,
+   Tile = auto + repeat. background-position is center for all four, so the two
+   variables read below are the whole mapping.
    ========================================================================== */
 html[data-has-desktop-image="1"] #app-canvas,
 html[data-has-desktop-image="1"] #app-canvas.file-cabinet-bottom,
