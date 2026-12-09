@@ -699,7 +699,7 @@ export const MediaLibraryOverlay = {
 
     /**
      * Pick exactly one picture and report it. Same dialog, filtered to images —
-     * the per-desktop background picker (js/desktopAppearancePanel.js) uses this
+     * the per-desktop background picker (js/desktopAppearanceMenu.js) uses this
      * instead of a second, near-identical media browser.
      *
      * @param {{ label?: string, onPick: (result: { mediaId: string }) => void, selectMediaId?: string }} opts

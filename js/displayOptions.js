@@ -33,7 +33,7 @@ import {
     resolveBrandIconId
 } from './brandIcon.js';
 import { DesktopManager, MAX_DESKTOP_COUNT, DEFAULT_DESKTOP_COUNT } from './desktopManager.js';
-import { mountDesktopAppearancePanel, syncDesktopAppearancePanel } from './desktopAppearancePanel.js';
+import { DesktopAppearanceMenu } from './desktopAppearanceMenu.js';
 import { ColorPicker, PALETTE_DESKTOP, PALETTE_NOTE, resolveNoteColor } from './colorPicker.js';
 import {
     SURFACE_CHANGED_EVENT,
@@ -259,11 +259,11 @@ export const DisplayOptions = {
             if (this.isOpen()) this.syncModalUi();
         });
         /* A per-desktop override repaints the board itself (desktopAppearance.js);
-           the open modal only has to refresh the block that just changed. */
+           the open modal only has to re-mark which tiles are customized. */
         window.addEventListener('desktop:appearance_changed', () => {
-            if (this.isOpen()) syncDesktopAppearancePanel();
+            if (this.isOpen()) this.syncDesktopAppearanceMarks(this.overlay);
         });
-        window.addEventListener('desktop:changed', () => {
+        window.addEventListener('desktop:count_changed', () => {
             if (this.isOpen()) this.syncDesktopTiles(this.overlay);
         });
         window.addEventListener('customization:reset', () => {
@@ -377,6 +377,7 @@ export const DisplayOptions = {
 
     closeModal() {
         if (!this.overlay) return;
+        DesktopAppearanceMenu.close();
         this.overlay.classList.add('is-hidden');
         this.triggerBtn?.setAttribute('aria-expanded', 'false');
         this.activeAnchor?.setAttribute('aria-expanded', 'false');
@@ -619,8 +620,20 @@ export const DisplayOptions = {
                 check.disabled = !removable && !nextOnly;
             }
         });
-        /* The override block below the grid always edits the desktop on screen. */
-        mountDesktopAppearancePanel(root.querySelector('[data-desktop-appearance-slot]'));
+        this.syncDesktopAppearanceMarks(root);
+    },
+
+    /** Accent the per-tile background button so a customized desktop is visible at a glance. */
+    syncDesktopAppearanceMarks(root = this.overlay) {
+        if (!root) return;
+        root.querySelectorAll('[data-desktop-style]').forEach((btn) => {
+            const id = Number(btn.dataset.desktopStyle);
+            const custom = Boolean(DesktopManager.getDesktopAppearance(id));
+            btn.classList.toggle('is-customized', custom);
+            btn.title = custom
+                ? `Desktop ${id} background — customized`
+                : `Desktop ${id} background`;
+        });
     },
 
     confirmRemoveDesktopWithNotes(desktopId, items) {
@@ -657,6 +670,7 @@ export const DisplayOptions = {
             const solid = enabled && i < count;
             const locked = !enabled && !nextOnly;
             const color = DesktopManager.getDesktopColor(i);
+            const customized = Boolean(DesktopManager.getDesktopAppearance(i));
             const classes = [
                 'display-opt-desktop-tile',
                 enabled ? 'is-enabled' : '',
@@ -679,11 +693,12 @@ export const DisplayOptions = {
                     <span class="display-opt-desktop-num">${i}</span>
                 </span>
                 <input type="checkbox" class="display-opt-desktop-check" tabindex="-1" ${enabled ? 'checked' : ''} ${!removable && !nextOnly ? 'disabled' : ''} aria-hidden="true">
+                <button type="button" class="display-opt-desktop-style-btn${customized ? ' is-customized' : ''}" data-desktop-style="${i}" title="Desktop ${i} background${customized ? ' — customized' : ''}" aria-label="Background of desktop ${i}" aria-haspopup="dialog" aria-expanded="false">${CARD_ICONS.surface}</button>
                 <button type="button" class="display-opt-desktop-color-btn" data-desktop-color="${i}" title="Desktop ${i} color" aria-label="Choose color for desktop ${i}">${CARD_ICONS.color}</button>
             </div>`);
         }
         return `<div class="display-opt-desktops-grid" role="group" aria-label="Desktops">${tiles.join('')}</div>
-            <div data-desktop-appearance-slot></div>`;
+            <p class="display-options-row-hint">Each desktop can override the material above with its own colour or picture — hover a tile for the buttons.</p>`;
     },
 
     fileCabinetBgRowHtml() {
@@ -1187,15 +1202,26 @@ export const DisplayOptions = {
             };
             tile.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (e.target.closest('[data-desktop-color]')) return;
+                if (e.target.closest('[data-desktop-color], [data-desktop-style]')) return;
                 toggle();
             });
             tile.addEventListener('keydown', (e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
-                if (e.target.closest('[data-desktop-color]')) return;
+                if (e.target.closest('[data-desktop-color], [data-desktop-style]')) return;
                 e.preventDefault();
                 e.stopPropagation();
                 toggle();
+            });
+        });
+
+        root.querySelectorAll('[data-desktop-style]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                DesktopAppearanceMenu.open({
+                    anchor: btn,
+                    desktopId: Number(btn.dataset.desktopStyle)
+                });
             });
         });
 
@@ -1255,6 +1281,8 @@ export const DisplayOptions = {
         const body = overlay.querySelector('.display-options-body');
         const scrollTop = body?.scrollTop ?? 0;
 
+        /* The tray is anchored to a tile that this rebuild replaces. */
+        DesktopAppearanceMenu.close();
         overlay.innerHTML = this.buildModalHtml();
         this.bindModalInteractions(overlay);
         this.syncModalUi(overlay);
@@ -1276,6 +1304,8 @@ export const DisplayOptions = {
         }
 
         const overlay = this.ensureOverlay();
+        /* A rebuild replaces the tiles the tray is anchored to. */
+        DesktopAppearanceMenu.close();
         overlay.innerHTML = this.buildModalHtml();
         this.bindModalInteractions(overlay);
         this.syncModalUi(overlay);

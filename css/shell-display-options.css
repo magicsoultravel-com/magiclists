@@ -182,7 +182,8 @@
     accent-color: var(--accent);
 }
 
-.display-opt-desktop-color-btn {
+.display-opt-desktop-color-btn,
+.display-opt-desktop-style-btn {
     position: absolute;
     top: 2px;
     right: 2px;
@@ -203,7 +204,9 @@
 }
 
 .display-opt-desktop-tile:hover .display-opt-desktop-color-btn,
-.display-opt-desktop-tile:focus-within .display-opt-desktop-color-btn {
+.display-opt-desktop-tile:focus-within .display-opt-desktop-color-btn,
+.display-opt-desktop-tile:hover .display-opt-desktop-style-btn,
+.display-opt-desktop-tile:focus-within .display-opt-desktop-style-btn {
     opacity: 1;
     pointer-events: auto;
 }
@@ -213,65 +216,48 @@
     background: color-mix(in srgb, var(--bg-primary) 95%, transparent);
 }
 
-.display-opt-desktop-color-btn svg {
+.display-opt-desktop-style-btn {
+    right: auto;
+    left: 2px;
+}
+
+.display-opt-desktop-style-btn:hover {
+    color: var(--text-main);
+    background: color-mix(in srgb, var(--bg-primary) 95%, transparent);
+}
+
+/* A desktop with its own override keeps the button visible and accent-tinted,
+   so a multi-desktop save shows at a glance which tiles are customized. */
+.display-opt-desktop-tile .display-opt-desktop-style-btn.is-customized {
+    opacity: 1;
+    pointer-events: auto;
+    color: var(--accent);
+}
+
+.display-opt-desktop-color-btn svg,
+.display-opt-desktop-style-btn svg {
     display: block;
     width: 10px;
     height: 10px;
 }
 
-/* Per-desktop background override — sits under the desktop grid and always
-   edits the desktop currently on screen (js/desktopAppearancePanel.js). */
-.display-opt-desktop-appearance {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    margin-top: 0.45rem;
-    padding: 0.4rem 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+/* Per-desktop background tray (js/desktopAppearanceMenu.js) — the colour
+   picker's popover shell + the surface picker's rows, only nudged here. */
+.desktop-style-menu {
+    min-width: 13rem;
 }
 
-.display-opt-desktop-appearance-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem;
+.desktop-style-menu .surface-picker-option:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
-.display-opt-desktop-appearance.is-customized .display-opt-desktop-appearance-head .display-options-row-hint {
-    color: var(--accent);
+.desktop-style-menu .surface-picker-option:disabled:hover {
+    background: transparent;
 }
 
-.display-opt-desktop-appearance .display-options-row {
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin: 0;
-    cursor: default;
-}
-
-.display-opt-desktop-appearance .display-options-row-hint {
-    margin: 0;
-    line-height: 1.35;
-}
-
-.display-opt-desktop-appearance select {
-    max-width: 9.5rem;
-    min-height: 0;
-    height: auto;
-    padding: 0.15rem 0.3rem;
-    font-size: 0.72rem;
-}
-
-.display-opt-desktop-appearance-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-}
-
-.display-opt-desktop-appearance-reset {
-    align-self: flex-start;
-    color: var(--text-muted);
+.desktop-style-menu .display-options-theme-group-buttons {
+    margin: 0.4rem 0 0.1rem 0.1rem;
 }
 
 @media (max-width: 720px) {

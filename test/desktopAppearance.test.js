@@ -57,7 +57,8 @@ const { DesktopManager, normalizeDesktopAppearance, DESKTOP_IMAGE_FITS } = await
 const { resolveDesktopAppearance, repaint } = await import('../js/desktopAppearance.js');
 const { writeSurfacePrefs } = await import('../js/themeSurfaces.js');
 const { THEME_DEFAULT_COLOR } = await import('../js/colorPicker.js');
-const { desktopAppearancePanelHtml } = await import('../js/desktopAppearancePanel.js');
+const { desktopAppearanceMenuHtml } = await import('../js/desktopAppearanceMenu.js');
+const { surfaceOptions } = await import('../js/themeSurfaces.js');
 
 /** The manager keeps its state in memory, so every test starts from "inherit". */
 function clearAllAppearances() {
@@ -99,6 +100,7 @@ describe('desktop appearance · normalization', () => {
         assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'bogus' }).imageFit, 'cover');
         assert.equal(normalizeDesktopAppearance({ imageId: 'media_1', imageFit: 'repeat' }).imageFit, 'repeat');
     });
+});
 
 describe('desktop appearance · manager storage', () => {
     beforeEach(() => { installEnv(); clearAllAppearances(); });
@@ -228,28 +230,54 @@ describe('desktop appearance · painting', () => {
     });
 });
 
-describe('desktop appearance · display options block', () => {
-    beforeEach(() => { installEnv(); clearAllAppearances(); });
-
-    it('offers the app default first, then the desktop materials', () => {
-        const html = desktopAppearancePanelHtml();
-        assert.match(html, /Desktop 1 background/);
-        assert.match(html, /<option value="" selected>App default<\/option>/);
-        assert.match(html, /data-appearance-surface/);
-        assert.equal(html.includes('data-appearance-reset'), false, 'nothing to reset while inheriting');
-        assert.equal(html.includes('data-appearance-fit'), false, 'no fit row without a picture');
+describe('desktop appearance · per-tile tray', () => {
+    beforeEach(() => {
+        installEnv();
+        clearAllAppearances();
+        writeSurfacePrefs({ desktop: 'wood', card: 'theme', drawer: 'theme' });
     });
 
-    it('shows the stored pick and a way back to the app default', () => {
-        DesktopManager.setDesktopAppearance(1, { color: '#123456', imageId: 'media_1', imageFit: 'contain' });
-        const html = desktopAppearancePanelHtml();
-        assert.match(html, /is-customized/);
-        assert.match(html, /data-appearance-reset/);
+    it('leads with the app default and lists every material for that desktop', () => {
+        const html = desktopAppearanceMenuHtml(2);
+
+        assert.match(html, /Desktop 2 · background/, 'the tray names the desktop it edits');
+        /* Nothing stored: "App default" is the checked row and shows what it inherits. */
+        assert.match(html, /is-selected"\s+role="menuitemradio"\s+aria-checked="true"\s+data-appearance-inherit/);
+        assert.match(html, /App default<\/span>\s+<span class="display-options-row-hint">Wooden desk<\/span>/);
+        const materials = html.match(/data-appearance-surface="/g) || [];
+        assert.equal(materials.length, surfaceOptions('desktop').length);
+        assert.equal(html.includes('data-appearance-fit'), false, 'no fit chips without a picture');
+        assert.equal(html.includes('data-appearance-color-clear'), false, 'no colour reset while inheriting');
+        assert.equal(html.includes('data-appearance-image-clear'), false, 'no picture to remove');
+    });
+
+    it('checks the stored material and nothing else', () => {
+        DesktopManager.setDesktopAppearance(3, { surface: 'slate' });
+        const html = desktopAppearanceMenuHtml(3);
+
+        assert.match(html, /is-selected"\s+role="menuitemradio"\s+aria-checked="true"\s+data-appearance-surface="slate"/);
+        assert.equal((html.match(/is-selected/g) || []).length, 1, 'one checked row per dimension');
+        assert.equal(/data-appearance-inherit/.test(html), true, 'the way back stays in the list');
+    });
+
+    it('shows a stored colour with a way back to the theme colour', () => {
+        DesktopManager.setDesktopAppearance(1, { color: '#123456' });
+        const html = desktopAppearanceMenuHtml(1);
+
+        assert.match(html, /--tile:#123456/, 'the row shows the picked colour');
+        assert.match(html, /data-appearance-color-clear/);
+    });
+
+    it('marks the picture, its fit, and disables the materials it outranks', () => {
+        DesktopManager.setDesktopAppearance(1, { imageId: 'media_1', imageFit: 'contain' });
+        const html = desktopAppearanceMenuHtml(1);
+
+        /* image > colour > material: the picture wins, but silently dropping a
+           stored material behind the user's back would not be obvious. */
+        assert.match(html, /data-appearance-surface="[a-z]+"\s+disabled>/);
+        assert.equal((html.match(/is-selected/g) || []).length, 0, 'no material reads as active');
         assert.match(html, /data-appearance-image-clear/, 'a picture can be removed');
-        assert.match(html, /value="contain" selected/);
-        assert.match(html, /background:#123456/);
+        assert.match(html, /data-appearance-fit="contain"\s+aria-pressed="true"/);
+        assert.match(html, /Picture<\/span>\s+<span class="display-options-row-hint">Fit<\/span>/);
     });
-});
-
-
 });

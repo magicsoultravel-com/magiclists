@@ -54,6 +54,7 @@ function installEnv() {
 installEnv();
 
 const { DisplayOptions, applyDisplayOptions, readDisplayOptions } = await import('../js/displayOptions.js');
+const { DesktopManager } = await import('../js/desktopManager.js');
 
 /** The <select> tag for one surface kind, from the rendered modal markup. */
 function surfaceSelectTag(html, kind) {
@@ -152,3 +153,26 @@ describe('display options · drawer background no longer locked by fancy themes'
         assert.equal(html.includes('Locked to None while a fancy theme is active.'), false);
     });
 });
+describe('display options · desktop tiles carry the per-desktop background tray', () => {
+    beforeEach(installEnv);
+
+    it('gives every tile a background button beside the colour button', () => {
+        const html = DisplayOptions.desktopsTilesHtml();
+
+        assert.equal((html.match(/data-desktop-style="/g) || []).length, 9, 'one per desktop slot');
+        assert.equal((html.match(/data-desktop-color="/g) || []).length, 9);
+        assert.match(html, /class="display-opt-desktop-style-btn" data-desktop-style="1"[^>]*aria-haspopup="dialog"/);
+        assert.equal(html.includes('data-desktop-appearance-slot'), false, 'the single inline block is gone');
+        assert.equal(html.includes('display-opt-desktop-appearance'), false);
+    });
+
+    it('accents the button of a desktop that has its own background', () => {
+        DesktopManager.setDesktopAppearance(2, { color: '#123456' });
+        const html = DisplayOptions.desktopsTilesHtml();
+
+        assert.match(html, /class="display-opt-desktop-style-btn is-customized" data-desktop-style="2"/);
+        assert.match(html, /data-desktop-style="2"[^>]*title="Desktop 2 background — customized"/);
+        assert.match(html, /class="display-opt-desktop-style-btn" data-desktop-style="1"/, 'untouched tiles stay plain');
+    });
+});
+
