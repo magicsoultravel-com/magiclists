@@ -133,6 +133,24 @@ function positionFolderDrawer(group) {
     group.style.setProperty('--folder-drawer-cols', `${cols}`);
     group.style.setProperty('--folder-drawer-cell', `${Math.round(cell * 100) / 100}px`);
     group.style.setProperty('--folder-drawer-left', `${left}px`);
+
+    /* Vertical flip: when the hovered tile sits low in a sized (scrolling)
+       undocked window, opening downward would clip at the scrollport. Flip the
+       drawer above its tile instead. Height is estimated from the grid so we
+       never need the drawer on-screen to measure it. */
+    const section = list.closest?.('.collapsable-section');
+    const flip = section?.classList.contains('is-undock-sized');
+    let flipped = false;
+    if (flip && count > 0) {
+        const rows = Math.ceil(count / cols);
+        const estH = chrome + rows * cell + (rows - 1) * gap + 2;
+        const spaceBelow = section.getBoundingClientRect().bottom - groupRect.bottom;
+        const spaceAbove = groupRect.top - section.getBoundingClientRect().top;
+        flipped = spaceBelow < estH + 4 && spaceAbove > spaceBelow;
+    }
+    group.classList?.toggle('is-drawer-flipped', flipped);
+    group.style.setProperty('--folder-drawer-top', flipped ? 'auto' : 'calc(100% - 1px)');
+    group.style.setProperty('--folder-drawer-bottom', flipped ? 'calc(100% - 1px)' : 'auto');
 }
 
 function positionFolderDrawers() {
@@ -294,6 +312,11 @@ export const SidebarLinks = {
                 ? `<button type="button" class="sidebar-links__more" data-links-more>+${hiddenCount} more at top level</button>`
                 : '';
         }
+    },
+
+    /** Re-flow hover drawers after the undocked window resizes (width or height). */
+    repositionDrawers() {
+        positionFolderDrawers();
     },
 
     /** Sidebar list is favicon-only; screenshot previews render in the manager. */

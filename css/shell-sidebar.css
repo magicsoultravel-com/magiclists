@@ -505,6 +505,117 @@ body.is-editor-modal-open .side-panel {
     overflow-y: auto;
 }
 
+/* Sized undocked modules (js/sidebarUndock.js, SIDEBAR_MODULE_SIZED): the root
+   becomes a flex column — header pinned, body takes the remaining height and
+   scrolls internally. Replaces the fixed cap above once the user resizes. */
+.sidebar-module--undocked.is-undock-sized {
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-header {
+    flex-shrink: 0;
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb, color-mix(in srgb, var(--text-muted) 38%, var(--border-color))) var(--scrollbar-track, transparent);
+    scrollbar-gutter: stable;
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-section::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-section::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb, color-mix(in srgb, var(--text-muted) 38%, var(--border-color)));
+    border-radius: 3px;
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-section::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover, var(--scrollbar-thumb));
+}
+
+.sidebar-module--undocked.is-undock-sized > .collapsable-section::-webkit-scrollbar-track {
+    background: var(--scrollbar-track, transparent);
+}
+
+.sidebar-module--undocked.is-resizing {
+    user-select: none;
+}
+
+.sidebar-module--undocked.is-resizing > .collapsable-section {
+    transition: none;
+}
+
+/* Resize handles — canonical ff-* block (mirrors css/tools.css), scoped to
+   sized-capable undocked modules. Hidden while docked (handles stay mounted
+   but inert; see sidebarUndock.bindResize). */
+.sidebar-module--undocked .ff-resize-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.sidebar-module--undocked .ff-resize {
+    position: absolute;
+    pointer-events: auto;
+    background: transparent;
+    border-radius: 2px;
+    touch-action: none;
+}
+
+.sidebar-module--undocked .ff-resize-n,
+.sidebar-module--undocked .ff-resize-s {
+    left: 6px;
+    right: 6px;
+    height: 5px;
+}
+
+.sidebar-module--undocked .ff-resize-e,
+.sidebar-module--undocked .ff-resize-w {
+    top: 6px;
+    bottom: 6px;
+    width: 5px;
+}
+
+.sidebar-module--undocked .ff-resize-nw,
+.sidebar-module--undocked .ff-resize-ne,
+.sidebar-module--undocked .ff-resize-sw,
+.sidebar-module--undocked .ff-resize-se {
+    width: 10px;
+    height: 10px;
+}
+
+.sidebar-module--undocked .ff-resize-n { top: 0; cursor: n-resize; }
+.sidebar-module--undocked .ff-resize-s { bottom: 0; cursor: s-resize; }
+.sidebar-module--undocked .ff-resize-e { right: 0; cursor: e-resize; }
+.sidebar-module--undocked .ff-resize-w { left: 0; cursor: w-resize; }
+.sidebar-module--undocked .ff-resize-nw { top: 0; left: 0; cursor: nw-resize; }
+.sidebar-module--undocked .ff-resize-ne { top: 0; right: 0; cursor: ne-resize; }
+.sidebar-module--undocked .ff-resize-sw { bottom: 0; left: 0; cursor: sw-resize; }
+.sidebar-module--undocked .ff-resize-se { bottom: 0; right: 0; cursor: se-resize; }
+
+.sidebar-module--undocked:hover .ff-resize,
+.sidebar-module--undocked.is-resizing .ff-resize {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Clock keeps its bespoke SE handle (scale policy, js/sidebarModules.js);
+   exclude it from the generic handle tint/sizing above. */
+.sidebar-module.sidebar-clock.sidebar-module--undocked .ff-resize-layer {
+    display: none;
+}
+
 /* Quick actions header icons visible when undocked */
 .sidebar-module--undocked .quick-actions-header-icons {
     display: flex;

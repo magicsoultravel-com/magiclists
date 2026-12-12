@@ -11,7 +11,7 @@ const RESIZE_HANDLES_HTML = `
     <span class="ff-resize ff-resize-se" data-axis="se" aria-hidden="true"></span>
 `;
 
-function ensureResizeLayer(el, resizable) {
+function ensureResizeLayer(el, resizable, handles) {
     let resizeLayer = el.querySelector('.ff-resize-layer');
     if (!resizeLayer) {
         resizeLayer = document.createElement('div');
@@ -19,7 +19,12 @@ function ensureResizeLayer(el, resizable) {
         resizeLayer.setAttribute('aria-hidden', 'true');
     }
     if (resizable && !resizeLayer.querySelector('.ff-resize-se')) {
-        resizeLayer.insertAdjacentHTML('beforeend', RESIZE_HANDLES_HTML);
+        const wanted = Array.isArray(handles) && handles.length ? handles : null;
+        resizeLayer.insertAdjacentHTML('beforeend', wanted
+            ? RESIZE_HANDLES_HTML.replace(/<span[\s\S]*?<\/span>/g, (markup) => (
+                wanted.some((axis) => markup.includes(`data-axis="${axis}"`)) ? markup : ''
+            ))
+            : RESIZE_HANDLES_HTML);
     }
     return resizeLayer;
 }
@@ -35,11 +40,12 @@ function insertChromeNode(el, node, insertBefore) {
 /**
  * Mount ff-chrome + optional drag gutters (notes) and/or ff-resize-layer.
  * @param {HTMLElement} el
- * @param {{ resizable?: boolean, mode?: 'note'|'tool', insertBefore?: HTMLElement|null }} options
+ * @param {{ resizable?: boolean, mode?: 'note'|'tool', insertBefore?: HTMLElement|null, handles?: string[] }} options
+ *   `handles` restricts the mounted axes (e.g. ['se'] or corners-only); omitted = all 8.
  */
 export function mountFloatChrome(el, options = {}) {
-    const { resizable = true, mode = 'tool', insertBefore = null } = options;
-    const resizeLayer = ensureResizeLayer(el, resizable);
+    const { resizable = true, mode = 'tool', insertBefore = null, handles = null } = options;
+    const resizeLayer = ensureResizeLayer(el, resizable, handles);
 
     if (mode === 'note') {
         let chrome = el.querySelector('.ff-chrome');
@@ -80,6 +86,8 @@ export function mountFloatChrome(el, options = {}) {
 export function bindFloatResize(el, options = {}) {
     const {
         mins = { w: 120, h: 80 },
+        maxs = null,
+        aspectRatio = null,
         onEnd,
         onResize,
         getBounds,
@@ -132,8 +140,18 @@ export function bindFloatResize(el, options = {}) {
             nextTop = originTop + dy;
         }
 
-        nextW = Math.max(mins.w, nextW);
-        nextH = Math.max(mins.h, nextH);
+        const maxW = Number.isFinite(maxs?.w) ? maxs.w : Infinity;
+        const maxH = Number.isFinite(maxs?.h) ? maxs.h : Infinity;
+        nextW = Math.min(Math.max(mins.w, nextW), maxW);
+        nextH = Math.min(Math.max(mins.h, nextH), maxH);
+
+        if (aspectRatio && axis.length > 1) {
+            /* Corner drags keep w/h locked; the larger delta drives. */
+            const grip = Math.abs(dx) >= Math.abs(dy) ? nextW / (startW || 1) : nextH / (startH || 1);
+            nextW = Math.min(Math.max(mins.w, startW * grip), maxW);
+            nextH = Math.min(Math.max(mins.h, nextW / aspectRatio), maxH);
+            nextW = Math.min(Math.max(mins.w, nextH * aspectRatio), maxW);
+        }
 
         if (axis.includes('w')) nextLeft = originLeft + (startW - nextW);
         if (axis.includes('n')) nextTop = originTop + (startH - nextH);
@@ -142,8 +160,8 @@ export function bindFloatResize(el, options = {}) {
         nextTop = Math.max(bounds.top, nextTop);
         nextW = Math.min(nextW, bounds.right - nextLeft - 8);
         nextH = Math.min(nextH, bounds.bottom - nextTop - 8);
-        nextW = Math.max(mins.w, nextW);
-        nextH = Math.max(mins.h, nextH);
+        nextW = Math.max(mins.w, Math.min(nextW, bounds.right - nextLeft - 8));
+        nextH = Math.max(mins.h, Math.min(nextH, bounds.bottom - nextTop - 8));
 
         if (clampPosition) {
             const pos = clampPosition(el, nextLeft, nextTop);
@@ -175,6 +193,7 @@ export function bindFloatResize(el, options = {}) {
     handles.forEach((handle) => {
         handle.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
+            if (options.enabled && !options.enabled()) return;
             e.preventDefault();
             e.stopPropagation();
             lockDimensions();
@@ -183,8 +202,10 @@ export function bindFloatResize(el, options = {}) {
             activeHandle = handle;
             startX = e.clientX;
             startY = e.clientY;
-            originLeft = el.offsetLeft;
-            originTop = el.offsetTop;
+            /* offsetLeft/Top are 0 for fixed elements: rect is the origin. */
+            const rect = el.getBoundingClientRect?.();
+            originLeft = Number.isFinite(rect?.left) ? rect.left : el.offsetLeft;
+            originTop = Number.isFinite(rect?.top) ? rect.top : el.offsetTop;
             startW = el.offsetWidth;
             startH = el.offsetHeight;
             handle.setPointerCapture(e.pointerId);

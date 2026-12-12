@@ -8,7 +8,7 @@ then work inside its owner modules and reuse its chrome. New surfaces are a last
 | Notes board | `#app-canvas` → `#canvas-viewport` | `js/ui.js` + `js/ui/`, `js/board/`, `js/dragdrop.js` | card trope (`.mini-card`), board rulers, `js/board/gridEngine.js` geometry | locked |
 | Modal editor | `#editor-overlay` | `js/editor.js`, `js/noteSurface.js`, `js/editorModalChrome.js` | `.overlay .modal`, `.collapsable-*` | locked |
 | Sidebar shell | `#side-panel` | `js/hamburger.js`, `js/sidebarModules.js`, `js/sidebarPrefs.js` | `#sidebar-*` slots, `.btn--compact` | locked |
-| Sidebar detached / undock / popout | `#side-panel` (classes) | `js/sidebarDetach.js`, `js/sidebarUndock.js`, `js/sidebarModulePopout.js` | detach + reattach controls | stable |
+| Sidebar detached / undock / popout | `#side-panel` (classes) | `js/sidebarDetach.js`, `js/sidebarUndock.js`, `js/sidebarModulePopout.js` | detach + reattach controls; undocked-module resize via `js/desktopFloatChrome.js` ff-handles | stable |
 | File cabinet | `#file-cabinet` (runtime) on `#desktop-surface` | `js/fileCabinet.js` + `js/fileCabinet/` | drawer chrome, category rail, `is-file-cabinet-shut` / `desktop-surface--file-cabinet` | locked |
 | FABs | `#fab-create`, `#fab-scribble`, `#fab-focus-exit` | `js/app/viewChrome.js`, `js/quickScribble.js`, `js/magicFocus.js` | `.fab-create`, per-FAB guard flags | locked |
 | Desktops / multidesktop | `#desktop-surface`, `#desktop-dock-toggle`, `#desktop-dock-drawer` | `js/desktopManager.js`, `js/desktopAppearance.js`, `js/desktopAppearanceMenu.js`, `js/desktopDockComponent.js`, `js/desktopStack.js`, `js/desktopBackground.js` | dock pill + drawer, `js/desktopFloatChrome.js` | stable |
@@ -39,6 +39,18 @@ repeat); `DESKTOP_IMAGE_FIT_CSS` in `js/desktopAppearance.js` is the single mapp
 
 Cross-tab: the appearance rides the desktop config key, so a peer window repaints on the next theme
 visual refresh, not instantly — the same rule `desktop:colors_changed` already follows.
+
+## Undocked sidebar modules
+
+Undocking a sidebar module (`js/sidebarUndock.js`) floats its root on the canvas. Modules with a
+`resize: { minW, minH }` descriptor in `SIDEBAR_MODULES` (`js/sidebarModules.js`) also get the shared
+ff-resize chrome (`js/desktopFloatChrome.js`): the `fill` policy — the box resizes at edges/corners,
+content reflows, and the body scrolls internally (`.is-undock-sized` in `css/shell-sidebar.css`).
+Currently: quick-actions, weather, tools, links, notes-list, history, stats. The size persists in the
+module dock record (`w`/`h` in `js/sidebarPrefs.js`, null = auto) and is clamped to the viewport on
+restore. Deliberately not resizable: clock (bespoke `scale` resize via `--sidebar-clock-scale`) and
+radio/tv (content lives in popovers). Detached whole-sidebar resize (`js/sidebarDetach.js`) is a
+separate system — its width routes through `js/shellResize.js` metrics.
 
 ## Workspace modes
 `AppState.workspaceMode` is `notes` or `drawing`, persisted as `matrix_workspace_mode` and owned by

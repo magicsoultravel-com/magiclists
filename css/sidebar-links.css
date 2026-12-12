@@ -203,7 +203,8 @@
 /* Tile-mode popover: hover/focus peeks; it sizes to a balanced link grid. */
 .sidebar-links__folder-drawer {
     position: absolute;
-    top: calc(100% - 1px);
+    top: var(--folder-drawer-top, calc(100% - 1px));
+    bottom: var(--folder-drawer-bottom, auto);
     left: var(--folder-drawer-left, 0);
     z-index: 30;
     display: none;

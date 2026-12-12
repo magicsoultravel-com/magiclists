@@ -1,16 +1,46 @@
-/** @module {"owns":"shared undock/drag/clamp for sidebar panels", "related":["desktopStack.js","popoverPosition.js","sidebarPrefs.js"]} */
+/** @module {"owns":"shared undock/drag/resize/clamp for sidebar panels", "related":["desktopStack.js","popoverPosition.js","sidebarPrefs.js","desktopFloatChrome.js"]} */
 import { clampPanelToViewport } from './popoverPosition.js';
 import { raiseDesktopElement } from './desktopStack.js';
+import { bindFloatResize, mountFloatChrome } from './desktopFloatChrome.js';
 import { CARD_ICONS } from './icons.js';
 
 export const SIDEBAR_MODULE_UNDOCKED = 'sidebar-module--undocked';
 export const SIDEBAR_MODULE_DRAGGING = 'sidebar-module--dragging';
+export const SIDEBAR_MODULE_RESIZING = 'is-resizing';
+export const SIDEBAR_MODULE_SIZED = 'is-undock-sized';
 export const SIDEBAR_MODULE_DOCK_SEL = '[data-sidebar-dock]';
 export const SIDEBAR_MODULE_POPOUT_SEL = '[data-sidebar-popout]';
 export const SIDEBAR_MODULE_POPIN_SEL = '[data-sidebar-popin]';
 export const SIDEBAR_MODULE_CHROME_IGNORE = `${SIDEBAR_MODULE_DOCK_SEL}, ${SIDEBAR_MODULE_POPOUT_SEL}, ${SIDEBAR_MODULE_POPIN_SEL}`;
+export const SIDEBAR_MODULE_RESIZE_SEL = '.ff-resize';
 
 const DRAG_THRESHOLD = 4;
+const UNDOCK_MARGIN = 8;
+/** Floor for resizable undocked modules; per-module descriptors may raise it. */
+export const UNDOCK_MIN_W = 160;
+export const UNDOCK_MIN_H = 120;
+
+function viewportBounds() {
+    const win = typeof window !== 'undefined' ? window : { innerWidth: 1280, innerHeight: 800 };
+    return { left: UNDOCK_MARGIN, top: UNDOCK_MARGIN, right: win.innerWidth - UNDOCK_MARGIN, bottom: win.innerHeight - UNDOCK_MARGIN };
+}
+
+/** Clamp a saved/proposed undocked size to the module minimums and the viewport. Exported for tests. */
+export function clampUndockSize(w, h, resize) {
+    const bounds = viewportBounds();
+    const minW = Math.max(UNDOCK_MIN_W, resize?.minW || 0);
+    const minH = Math.max(UNDOCK_MIN_H, resize?.minH || 0);
+    const maxW = Math.max(minW, bounds.right - bounds.left);
+    const maxH = Math.max(minH, bounds.bottom - bounds.top);
+    return {
+        w: Number.isFinite(w) && w > 0 ? Math.min(Math.max(Math.round(w), minW), maxW) : null,
+        h: Number.isFinite(h) && h > 0 ? Math.min(Math.max(Math.round(h), minH), maxH) : null
+    };
+}
+
+function rootSize(root) {
+    return { w: root.offsetWidth || null, h: root.offsetHeight || null };
+}
 
 function ensureUndockedInBody(root) {
     if (root.parentElement !== document.body) {
@@ -32,14 +62,16 @@ function applyPosition(root, x, y) {
  *   draggingClass: string,
  *   dockSelector: string,
  *   getHeader: () => HTMLElement|null,
- *   readDock: () => { docked: boolean, x: number|null, y: number|null, scale?: number|null },
- *   writeDock: (patch: { docked?: boolean, x?: number|null, y?: number|null, scale?: number|null }) => void,
+ *   readDock: () => { docked: boolean, x: number|null, y: number|null, scale?: number|null, w?: number|null, h?: number|null },
+ *   writeDock: (patch: { docked?: boolean, x?: number|null, y?: number|null, scale?: number|null, w?: number|null, h?: number|null }) => void,
  *   restoreToSidebar: () => void,
  *   onBeforeUndock?: () => void,
  *   onPositionChange?: () => void,
+ *   onResize?: () => void,
  *   onStateChange?: () => void,
  *   applyUndockChrome?: (root: HTMLElement) => void,
  *   clearUndockChrome?: (root: HTMLElement) => void,
+ *   resize?: { minW?: number, minH?: number, handles?: string[] }|null,
  * }} config
  */
 export function initSidebarUndock(config) {
@@ -54,9 +86,11 @@ export function initSidebarUndock(config) {
         restoreToSidebar,
         onBeforeUndock,
         onPositionChange,
+        onResize,
         onStateChange,
         applyUndockChrome,
-        clearUndockChrome
+        clearUndockChrome,
+        resize = null
     } = config;
 
     function isUndocked() {
@@ -77,14 +111,64 @@ export function initSidebarUndock(config) {
     function applyDockedState() {
         const root = getRoot();
         if (!root) return;
-        root.classList.remove(undockedClass, draggingClass);
+        /* Persist the current undocked size (where applicable) so the next
+           undock restores it; docked layout itself ignores w/h. */
+        const size = resize && isUndocked() ? rootSize(root) : { w: null, h: null };
+        root.classList.remove(undockedClass, draggingClass, SIDEBAR_MODULE_RESIZING, SIDEBAR_MODULE_SIZED);
         root.style.left = '';
         root.style.top = '';
+        root.style.removeProperty('width');
+        root.style.removeProperty('height');
         root.style.removeProperty('z-index');
         root.style.removeProperty('--sidebar-module-width');
         clearUndockChrome?.(root);
         restoreToSidebar();
-        writeDock({ docked: true, x: null, y: null });
+        writeDock({
+            docked: true,
+            x: null,
+            y: null,
+            ...(size.w ? { w: size.w, h: size.h } : {})
+        });
+    }
+
+    /* Apply a persisted undocked size (clamped) and mark the root sized so CSS
+       switches the body to a flex-scrolled region. Null size = auto, as before. */
+    function applySavedSize(root, saved) {
+        if (!resize || !root) return;
+        const size = clampUndockSize(saved?.w, saved?.h, resize);
+        if (size.w) root.style.width = `${size.w}px`;
+        if (size.h) root.style.height = `${size.h}px`;
+        root.classList.toggle(SIDEBAR_MODULE_SIZED, !!(size.w || size.h));
+    }
+
+    /* Mount (once) + bind the shared ff-resize chrome for resizable modules.
+       Handles stay mounted while docked but inert: CSS hides them and the
+       `enabled` gate rejects pointerdowns outside the undocked state. */
+    function bindResize() {
+        if (!resize) return;
+        const root = getRoot();
+        if (!root || root.dataset.sidebarUndockResizeBound === 'true') return;
+        root.dataset.sidebarUndockResizeBound = 'true';
+        mountFloatChrome(root, { resizable: true, mode: 'tool', handles: resize.handles || null });
+        bindFloatResize(root, {
+            mins: {
+                w: Math.max(UNDOCK_MIN_W, resize.minW || 0),
+                h: Math.max(UNDOCK_MIN_H, resize.minH || 0)
+            },
+            getBounds: viewportBounds,
+            enabled: isUndocked,
+            draggingClass: SIDEBAR_MODULE_RESIZING,
+            onBringToFront: () => raiseDesktopElement(root),
+            onResize: () => {
+                root.classList.add(SIDEBAR_MODULE_SIZED);
+                onResize?.();
+                onPositionChange?.();
+            },
+            onEnd: () => {
+                const size = rootSize(root);
+                if (size.w || size.h) writeDock({ w: size.w, h: size.h });
+            }
+        });
     }
 
     function applyUndockedState(persist = true) {
@@ -101,9 +185,11 @@ export function initSidebarUndock(config) {
         root.style.left = `${x}px`;
         root.style.top = `${y}px`;
         root.style.removeProperty('--sidebar-module-width');
+        applySavedSize(root, saved);
         applyUndockChrome?.(root);
         const clamped = applyPosition(root, x, y);
         raiseDesktopElement(root);
+        onResize?.();
 
         if (persist) {
             writeDock({
@@ -127,6 +213,7 @@ export function initSidebarUndock(config) {
         onBeforeUndock?.();
         ensureUndockedInBody(root);
         root.classList.add(undockedClass);
+        applySavedSize(root, readDock());
         applyUndockChrome?.(root);
         if (x != null && y != null) {
             root.style.left = `${x}px`;
@@ -134,6 +221,7 @@ export function initSidebarUndock(config) {
             requestAnimationFrame(() => {
                 applyPosition(root, x, y);
                 raiseDesktopElement(root);
+                onResize?.();
             });
         } else {
             applyUndockedState(false);
@@ -248,7 +336,8 @@ export function initSidebarUndock(config) {
                 || e.target.closest(SIDEBAR_MODULE_POPOUT_SEL)
                 || e.target.closest(SIDEBAR_MODULE_POPIN_SEL)
                 || e.target.closest('.collapsable-toggle')) return;
-            if (e.target.closest('[data-sidebar-clock-resize]')) return;
+            if (e.target.closest('[data-sidebar-clock-resize]')
+                || e.target.closest(SIDEBAR_MODULE_RESIZE_SEL)) return;
             if (e.button !== 0) return;
 
             const root = getRoot();
@@ -262,6 +351,7 @@ export function initSidebarUndock(config) {
 
     bindDockButton();
     bindDrag();
+    bindResize();
     bindViewportClamp();
 
     return {

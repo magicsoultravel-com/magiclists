@@ -1,4 +1,4 @@
-/** @module {"owns":"sidebar module registry, undock wiring, re-dock slots", "related":["sidebarUndock.js","sidebarPrefs.js","desktopStack.js","hamburger.js","sidebarModulePopout.js"]} */
+/** @module {"owns":"sidebar module registry, undock wiring, re-dock slots", "related":["sidebarUndock.js","sidebarPrefs.js","desktopStack.js","hamburger.js","sidebarModulePopout.js","sidebarLinks.js"]} */
 import {
     initSidebarUndock,
     SIDEBAR_MODULE_UNDOCKED,
@@ -6,6 +6,7 @@ import {
     SIDEBAR_MODULE_DOCK_SEL,
     SIDEBAR_MODULE_CHROME_IGNORE
 } from './sidebarUndock.js';
+import { SidebarLinks } from './sidebarLinks.js';
 import { readModuleDock, writeModuleDock, writeSidebarSection } from './sidebarPrefs.js';
 import { bindToggleCollapsable } from './hamburger.js';
 import { resetDetachedSize, isDetached } from './sidebarDetach.js';
@@ -33,18 +34,23 @@ const CLOCK_SCALE_MIN = 0.75;
 const CLOCK_SCALE_MAX = 2.5;
 const CLOCK_SCALE_DEFAULT = 1;
 
-/** @type {ReadonlyArray<{ id: string, rootId: string, headerId: string, sectionId: string, startCollapsed?: boolean, expandOnUndock?: boolean, collapseIgnoreExtra?: string, onPositionChange?: () => void }>} */
+/**
+ * Undock resize policy per module ("fill": the box resizes, content reflows,
+ * the body scrolls). Deliberately absent: clock (bespoke `scale` resize) and
+ * radio/tv (content lives in popovers; module resize deferred).
+ * @type {ReadonlyArray<{ id: string, rootId: string, headerId: string, sectionId: string, startCollapsed?: boolean, expandOnUndock?: boolean, collapseIgnoreExtra?: string, onPositionChange?: () => void, onResize?: () => void, resize?: { minW?: number, minH?: number, handles?: string[] } }>}
+ */
 export const SIDEBAR_MODULES = [
     { id: 'clock', rootId: 'sidebar-clock', headerId: 'clock-section-header', sectionId: 'clock-section', startCollapsed: false, collapseAlways: true, onPositionChange: () => ClockStyle.repositionPopover?.() },
-    { id: 'quick-actions', rootId: 'sidebar-quick-actions', headerId: 'quick-actions-header', sectionId: 'quick-actions-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '.quick-actions-header-icons' },
+    { id: 'quick-actions', rootId: 'sidebar-quick-actions', headerId: 'quick-actions-header', sectionId: 'quick-actions-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '.quick-actions-header-icons', resize: { minW: 180, minH: 120 } },
     { id: 'radio', rootId: 'sidebar-radio', headerId: 'radio-section-header', sectionId: 'radio-section', startCollapsed: true, collapseIgnoreExtra: '.sidebar-radio__compact', onPositionChange: () => RadioPopover.reposition() },
     { id: 'tv', rootId: 'sidebar-tv', headerId: 'tv-section-header', sectionId: 'tv-section', startCollapsed: true, collapseIgnoreExtra: '.sidebar-tv__compact', onPositionChange: () => TvPopover.reposition() },
-    { id: 'weather', rootId: 'sidebar-weather', headerId: 'weather-section-header', sectionId: 'weather-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '[data-weather-refresh], [data-weather-extlink]' },
-    { id: 'tools', rootId: 'sidebar-tools', headerId: 'tools-section-header', sectionId: 'tools-section', startCollapsed: true, expandOnUndock: true },
-    { id: 'links', rootId: 'sidebar-links', headerId: 'links-section-header', sectionId: 'links-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '[data-links-manage], [data-links-view-toggle]' },
-    { id: 'notes-list', rootId: 'sidebar-notes-list', headerId: 'notes-list-section-header', sectionId: 'notes-list-section', startCollapsed: false, expandOnUndock: true },
-    { id: 'history', rootId: 'sidebar-history-section', headerId: 'history-section-header', sectionId: 'history-section', startCollapsed: true, expandOnUndock: true },
-    { id: 'stats', rootId: 'sidebar-stats-section', headerId: 'stats-section-header', sectionId: 'stats-section', startCollapsed: true, expandOnUndock: true }
+    { id: 'weather', rootId: 'sidebar-weather', headerId: 'weather-section-header', sectionId: 'weather-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '[data-weather-refresh], [data-weather-extlink]', resize: { minW: 200, minH: 160 } },
+    { id: 'tools', rootId: 'sidebar-tools', headerId: 'tools-section-header', sectionId: 'tools-section', startCollapsed: true, expandOnUndock: true, resize: { minW: 180, minH: 120 } },
+    { id: 'links', rootId: 'sidebar-links', headerId: 'links-section-header', sectionId: 'links-section', startCollapsed: true, expandOnUndock: true, collapseIgnoreExtra: '[data-links-manage], [data-links-view-toggle]', resize: { minW: 180, minH: 140 }, onResize: () => SidebarLinks.repositionDrawers?.() },
+    { id: 'notes-list', rootId: 'sidebar-notes-list', headerId: 'notes-list-section-header', sectionId: 'notes-list-section', startCollapsed: false, expandOnUndock: true, resize: { minW: 180, minH: 140 } },
+    { id: 'history', rootId: 'sidebar-history-section', headerId: 'history-section-header', sectionId: 'history-section', startCollapsed: true, expandOnUndock: true, resize: { minW: 180, minH: 120 } },
+    { id: 'stats', rootId: 'sidebar-stats-section', headerId: 'stats-section-header', sectionId: 'stats-section', startCollapsed: true, expandOnUndock: true, resize: { minW: 180, minH: 120 } }
 ];
 
 export const SIDEBAR_MODULE_ORDER = SIDEBAR_MODULES.map((m) => m.id);
@@ -431,9 +437,11 @@ export function initAllSidebarModules() {
             restoreToSidebar: () => restoreModuleToSidebar(config.id),
             onBeforeUndock: config.expandOnUndock ? () => expandModuleSection(config.id) : undefined,
             onPositionChange: config.onPositionChange,
+            onResize: config.onResize,
             onStateChange: notifyFloatingChromeChanged,
             applyUndockChrome: isClock ? applyClockUndockChrome : undefined,
-            clearUndockChrome: isClock ? clearClockUndockChrome : undefined
+            clearUndockChrome: isClock ? clearClockUndockChrome : undefined,
+            resize: config.resize || null
         });
 
         moduleUndockById.set(config.id, undock);

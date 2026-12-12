@@ -16,7 +16,8 @@ const PANELS = [
     { name: 'categories', file: 'css/categories-panel.css', selector: '.categories-panel' },
     { name: 'links', file: 'css/links-library.css', selector: '.links-panel' },
     { name: 'media library', file: 'css/media-library.css', selector: '.media-lib-panel' },
-    { name: 'backup manager', file: 'css/export-import-panel.css', selector: '.backup-panel' }
+    { name: 'backup manager', file: 'css/export-import-panel.css', selector: '.backup-panel' },
+    { name: 'sidebar undocked modules', file: 'css/shell-sidebar.css', selector: '.sidebar-module--undocked' }
 ];
 
 const DIRECTIONS = [
