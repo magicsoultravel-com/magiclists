@@ -376,19 +376,21 @@ imports it.
 
 Three things this split taught that the earlier ones did not:
 
-- **A performance cache can become an API.** The one-second collapse cache was
-  four file-local bindings; after the move `drag.js` is the only thing that calls
-  `getCachedChecklistCollapsedKeys`/`invalidateChecklistCache`, so they had to be
-  exported by `collapse.js`. Because the cache is time-based rather than
-  write-through, a drop that opens a group *must* invalidate it explicitly — the
-  reset state is pinned by test rather than left to the TTL.
-- **Queries deserve their own module.** `getActiveRows`, `isCollapsedGroupRow` and
-  `findStepInsertionPosition` mutate nothing, so they fit neither `collapse`
-  (state) nor `ops` (mutation). Left in either, `drag.js` and `interactions.js`
-  would each have needed a private copy. `targeting.js` is 103 lines and both
-  import it — and it is the module where "visible" finally has a definition
-  worth testing (collapsed group, other item's collapse key, shut done section,
-  ghost rows without a step id).
+- **A performance cache can become an API — or a stale-read bug.** The one-second
+  collapse cache was four file-local bindings; after the move `drag.js` was the
+  only thing that called `getCachedChecklistCollapsedKeys`/`invalidateChecklistCache`,
+  so it had to be exported, and because it was time-based rather than write-through
+  every collapse write had to invalidate it explicitly or drags read stale keys.
+  The cache is gone now: the blob parse is cheap, and readers (`drag.js`,
+  `targeting.js`) just call `getChecklistCollapsedKeys()` directly.
+- **Queries deserve their own module.** `getActiveRows` and `isCollapsedGroupRow`
+  mutate nothing, so they fit neither `collapse` (state) nor `ops` (mutation).
+  Left in either, `drag.js` and `interactions.js` would each have needed a
+  private copy. `targeting.js` is the module where "visible" finally has a
+  definition worth testing (collapsed group, other item's collapse key, shut
+  done section, ghost rows without a step id). (A former third query,
+  `findStepInsertionPosition`, was deleted when the checkbox handler stopped
+  hand-moving DOM rows and became model-mutate + refresh.)
 - **Cross-module drift is testable.** `isChecklistInteraction` is a hard-coded
   selector list that has to keep matching classes the markup emits — if it slips,
   drag steals the pointer from a control nobody claims any more. The suite now

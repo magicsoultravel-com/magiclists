@@ -63,31 +63,29 @@ export function canIndentStep(steps, idx) {
     return getStepLevel(steps[idx]) < 4;
 }
 
-export function previewDropTargetLevel(rows, insertIndex, dropMode, getLevel = getStepRowLevel) {
-    if (insertIndex <= 0) return 0;
-    if (dropMode === 'child') {
-        const parent = rows[insertIndex - 1];
-        return parent ? Math.min(4, getLevel(parent) + 1) : 0;
-    }
-    const next = rows[insertIndex];
-    if (next) return getLevel(next);
-    const prev = rows[insertIndex - 1];
-    return prev ? getLevel(prev) : 0;
-}
-
-export function resolveDropTarget(steps, blockRootId, { mode = 'sibling' } = {}) {
+export function resolveDropTarget(steps, blockRootId, { mode = 'sibling', targetLevel = null } = {}) {
     const blockStartIndex = steps.findIndex((step) => step.id === blockRootId);
     if (blockStartIndex < 0) return null;
     const subtree = collectStepSubtree(steps, blockStartIndex);
     const oldRootLevel = getStepLevel(subtree[0]);
     let newRootLevel = oldRootLevel;
+    let parentId = null;
 
     if (mode === 'child' && blockStartIndex > 0) {
+        // Child drops land immediately after their new parent, so the parent is
+        // always the preceding step (moveChecklistStepBlock inserts there).
         const parent = steps[blockStartIndex - 1];
+        parentId = parent.id;
         newRootLevel = Math.min(4, getStepLevel(parent) + 1);
     } else if (blockStartIndex === 0) {
         // First item of the whole list may keep any level (0-4) without a parent.
         newRootLevel = oldRootLevel;
+    } else if (targetLevel !== null && targetLevel !== undefined) {
+        // Caller-derived intent (see moveChecklistStepBlock): the anchor row's
+        // level for sibling drops, anchor + 1 for child drops. The following
+        // row must NOT decide this — at the bottom of a family it belongs to
+        // the next family and would outdent the block, losing its parent.
+        newRootLevel = Math.min(4, Math.max(0, Number(targetLevel) || 0));
     } else {
         const nextIndex = blockStartIndex + subtree.length;
         newRootLevel = nextIndex < steps.length
@@ -98,9 +96,6 @@ export function resolveDropTarget(steps, blockRootId, { mode = 'sibling' } = {})
     const delta = newRootLevel - oldRootLevel;
     if (delta) applySubtreeLevelDelta(steps, blockStartIndex, delta);
 
-    const parentId = mode === 'child' && blockStartIndex > 0
-        ? steps[blockStartIndex - 1].id
-        : null;
     return { parentId };
 }
 
@@ -208,8 +203,7 @@ export function resolvePointerDropTarget(clientY, clientX, visibleRows, blockRow
         insertIndex = Math.max(bounds.minAmongOthers, Math.min(bounds.maxAmongOthers, insertIndex));
     }
 
-    const targetLevel = previewDropTargetLevel(others, insertIndex, dropMode);
-    return { insertIndex, dropMode, anchorRow, targetLevel, others };
+    return { insertIndex, dropMode, anchorRow, others };
 }
 
 export function getStepRowLevel(row) {
@@ -501,9 +495,10 @@ export function toggleStepCompletion(steps, stepId, completed) {
 }
 
 /**
- * Toggle a group (parent) step and ALL its descendants.
- * When completing a parent, all children are also marked complete.
- * When uncompleting a parent, only the parent is marked uncompleted (children stay done).
+ * Toggle a group (parent) step and ALL its descendants, symmetrically in both
+ * directions: checking a parent completes the whole subtree, and unchecking a
+ * parent brings the whole subtree back with it (children never stay behind in
+ * the done section while their parent returns to active).
  * Returns the list of affected step IDs, or empty array if no changes.
  * @param {Array} steps - The steps array
  * @param {string} stepId - The step ID to toggle
@@ -514,28 +509,16 @@ export function toggleGroupCompletion(steps, stepId, completed) {
     const list = steps || [];
     const stepIdx = list.findIndex((s) => s?.id === stepId);
     if (stepIdx < 0) return [];
-    
+
     // Collect the whole subtree (parent + all descendants)
     const subtree = collectStepSubtree(list, stepIdx);
     if (!subtree.length) return [];
-    
+
     const affectedIds = [];
-    // When completing: mark all descendants as complete too
-    // When uncompleting: only touch the parent (children remain done)
-    if (completed) {
-        // Completing: mark entire subtree
-        for (const s of subtree) {
-            if (s.completed !== completed) {
-                s.completed = completed;
-                affectedIds.push(s.id);
-            }
-        }
-    } else {
-        // Uncompleting: only the parent
-        const parent = subtree[0];
-        if (parent.completed !== completed) {
-            parent.completed = completed;
-            affectedIds.push(parent.id);
+    for (const s of subtree) {
+        if (s.completed !== completed) {
+            s.completed = completed;
+            affectedIds.push(s.id);
         }
     }
     return affectedIds;
@@ -698,85 +681,72 @@ export function moveChecklistStepBlock(steps, blockRootId, {
     collapsedKeys = {}
 } = {}) {
     const list = Array.isArray(steps) ? steps : [];
-    const { active, done } = partitionChecklistSteps(list);
-    const rootIdx = active.findIndex((s) => s.id === blockRootId);
+    const rootIdx = list.findIndex((s) => s.id === blockRootId);
     if (rootIdx < 0) return { steps: list, parentId: null, levelChanged: false };
-    const block = collectStepSubtree(active, rootIdx);
-    const blockIds = new Set(block.map((s) => s.id));
-    
-    // Also include done steps that are descendants of the block root
-    // These need to move with the block to maintain tree structure
-    const rootIds = new Set([blockRootId, ...block.map(s => s.id)]);
-    const doneInBlock = [];
-    const doneNotInBlock = [];
-    for (const d of done) {
-        let isDescendant = false;
-        let currentId = d.parentId;
-        while (currentId) {
-            if (rootIds.has(currentId)) {
-                isDescendant = true;
-                break;
-            }
-            const parent = list.find(s => s.id === currentId);
-            currentId = parent?.parentId;
-        }
-        if (isDescendant) {
-            doneInBlock.push(d);
-        } else {
-            doneNotInBlock.push(d);
-        }
-    }
-    
-    // Merge done steps into block at correct positions based on their parentId
-    // The done steps need to be interleaved with active steps in the block
-    // We use a single array and sort by original order to maintain tree structure
-    const allBlockSteps = [...block, ...doneInBlock];
-    // Sort by the original order property to maintain proper tree order
-    allBlockSteps.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-    const othersActive = active.filter((s) => !blockIds.has(s.id));
+    // A subtree is contiguous in the full array (active and done descendants
+    // alike), so the block is one slice — no partition/re-merge needed, and
+    // untouched steps keep their exact relative order.
+    const block = collectStepSubtree(list, rootIdx);
+    const blockIds = new Set(block.map((s) => s.id));
+    const others = list.filter((s) => !blockIds.has(s.id));
+
+    // Visible-others (active, collapse-aware) maps the pointer's insertIndex
+    // onto a position in the full array.
+    const { active } = partitionChecklistSteps(list);
     const othersVisible = buildVisibleChecklistSteps(active, itemId, collapsedKeys)
         .filter((row) => !blockIds.has(row.step.id))
         .map((row) => row.step.id);
 
+    const anchor = anchorStepId ? others.find((s) => s.id === anchorStepId) : null;
+
     let targetModelIndex;
-    if (dropMode === 'child' && anchorStepId) {
-        const anchorIdx = othersActive.findIndex((s) => s.id === anchorStepId);
-        targetModelIndex = anchorIdx >= 0 ? anchorIdx + 1 : 0;
+    if (dropMode === 'child' && anchor) {
+        // First child of the anchor: immediately after it in the full array.
+        targetModelIndex = others.indexOf(anchor) + 1;
     } else if (insertIndex < othersVisible.length) {
         const targetId = othersVisible[insertIndex];
-        const ti = othersActive.findIndex((s) => s.id === targetId);
-        targetModelIndex = ti >= 0 ? ti : othersActive.length;
+        const ti = others.findIndex((s) => s.id === targetId);
+        targetModelIndex = ti >= 0 ? ti : others.length;
     } else if (othersVisible.length) {
         const lastId = othersVisible[othersVisible.length - 1];
-        const ti = othersActive.findIndex((s) => s.id === lastId);
-        targetModelIndex = ti >= 0 ? ti + 1 : othersActive.length;
+        const ti = others.findIndex((s) => s.id === lastId);
+        targetModelIndex = ti >= 0 ? ti + 1 : others.length;
     } else {
         targetModelIndex = 0;
     }
 
-    // Build reordered array - the block now includes interleaved done steps
+    // Intended root level, derived from the anchor the pointer was over — NOT
+    // from the following row. Sibling of the anchor keeps the anchor's level;
+    // that is what keeps a child dropped at the bottom of its family a child
+    // (anchor = last sibling) instead of snapping to the next family's level.
+    // A child drop re-levels from the anchor in resolveDropTarget itself.
+    let targetLevel = null;
+    if (dropMode !== 'child') {
+        if (anchor) {
+            targetLevel = getStepLevel(anchor);
+        } else if (insertIndex >= othersVisible.length && othersVisible.length) {
+            targetLevel = getStepLevel(others.find((s) => s.id === othersVisible[othersVisible.length - 1]));
+        } else if (insertIndex < othersVisible.length) {
+            targetLevel = getStepLevel(others.find((s) => s.id === othersVisible[insertIndex])
+                || { level: getStepLevel(block[0]) });
+        }
+    }
+
     const reordered = [
-        ...othersActive.slice(0, targetModelIndex),
-        ...allBlockSteps,
-        ...othersActive.slice(targetModelIndex)
+        ...others.slice(0, targetModelIndex),
+        ...block,
+        ...others.slice(targetModelIndex)
     ];
 
     const beforeLevel = getStepLevel(block[0]);
-    const dropResult = resolveDropTarget(reordered, blockRootId, { mode: dropMode });
+    const dropResult = resolveDropTarget(reordered, blockRootId, { mode: dropMode, targetLevel });
     const rootIdxFinal = reordered.findIndex((s) => s.id === blockRootId);
     const afterLevel = rootIdxFinal >= 0 ? getStepLevel(reordered[rootIdxFinal]) : beforeLevel;
 
     refreshStepsPosition(reordered);
-    // Use doneNotInBlock to preserve tree structure - done steps that are
-    // descendants of the moved block stay with the block
-    // Note: doneInBlock are already interleaved in allBlockSteps above
-    const finalSteps = [...reordered, ...doneNotInBlock];
-    // Re-apply refresh to ensure order is correct after appending
-    refreshStepsPosition(finalSteps);
-    refreshStepsPosition(finalSteps);
     return {
-        steps: finalSteps,
+        steps: reordered,
         parentId: dropResult?.parentId || null,
         levelChanged: beforeLevel !== afterLevel
     };

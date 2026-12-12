@@ -5,8 +5,7 @@ import { stripRichText } from '../richText.js';
 import { syncItemBodyFromDom, commitInlineChecklistOp, flushDesktopAutoSave } from '../noteSurfaceMutations.js';
 import { handleInlineEditArrowNav } from '../noteSurfaceEditing.js';
 import { copyPlainTextToClipboard } from '../clipboard.js';
-import { getChecklistCollapsedKeys, toggleChecklistDoneSection, toggleChecklistExpandCollapseAll } from './collapse.js';
-import { findStepInsertionPosition } from './targeting.js';
+import { getChecklistCollapsedKeys, toggleChecklistDoneSection, toggleChecklistExpandCollapseAll, clearChecklistGroupCollapsed, expandChecklistAncestorsForStep } from './collapse.js';
 import { setPendingChecklistFocus, syncFocusedStepTextToItem, insertChecklistStep, removeChecklistStepAndFocus, handleChecklistEnter, prepareInlineOpSnapshot } from './ops.js';
 
 /**
@@ -39,9 +38,10 @@ export function bindChecklistInteractions(root, item, {
     root.dataset.checklistInteractionsBound = item.id;
 
     // --- step checkbox (toggle completion) ---
-    // Update DOM immediately for responsive UX, then refresh to sync state.
-    // Local class toggles (done section, completed text) show instant feedback;
-    // refresh() ensures the done section moves on the board surface too.
+    // Mutate the model only, then refresh() re-renders from it. Hand-moving DOM
+    // rows broke for collapsed groups (hidden children have no row to move)
+    // and for whole-subtree unchecks. Parent toggles are symmetric: checking
+    // completes the subtree, unchecking brings the subtree back with it.
     root.addEventListener('change', (e) => {
         const cb = e.target.closest('.step-check');
         if (!cb || !root.contains(cb)) return;
@@ -51,81 +51,32 @@ export function bindChecklistInteractions(root, item, {
         if (!stepId) return;
         const step = (item.steps || []).find(s => s.id === stepId);
         if (!step) return;
-        
+
         const newCompleted = cb.checked;
         const wasCompleted = step.completed;
+        if (wasCompleted === newCompleted) return;
 
         // Snapshot before mutating so undo/persist see the prior state.
-        const beforeItem = wasCompleted !== newCompleted
-            ? prepareInlineOpSnapshot(root, item, localOnly)
-            : null;
-        
-        // Check if this is a parent step (has descendants)
+        const beforeItem = prepareInlineOpSnapshot(root, item, localOnly);
+
         const stepIdx = (item.steps || []).findIndex(s => s.id === stepId);
         const hasDescendants = stepHasDescendants(item.steps, stepIdx);
-        
-        // For non-structural updates (checkbox toggle), update the model in place
-        // and keep the DOM as a render of the model. Positions/order are untouched.
-        if (wasCompleted !== newCompleted) {
-            // Use group completion for parents, single for leaves
-            let affectedStepIds;
-            if (newCompleted && hasDescendants) {
-                // Completing a parent: mark all descendants too
-                affectedStepIds = toggleGroupCompletion(item.steps, stepId, newCompleted);
-            } else {
-                toggleStepCompletion(item.steps, stepId, newCompleted);
-                affectedStepIds = [stepId];
-            }
-            
-            // Update row classes for all affected rows
-            const doneSection = root.querySelector('.checklist-done-section');
-            const addBtn = root.querySelector('.expanded-checklist-add-btn');
-            const doneToggle = root.querySelector('.checklist-done-toggle');
-            
-            // Collect all DOM rows for affected steps (in DOM order, parent first)
-            const affectedRows = affectedStepIds
-                .map(id => root.querySelector(`.step-row--display[data-step-id="${id}"]`))
-                .filter(r => r)
-                .sort((a, b) => a.comparePosition ? 0 : a.compareDocumentPosition(b) < 14 ? -1 : 1);
-            
-            // Update each row's classes
-            for (const r of affectedRows) {
-                r.classList.toggle('step-row--done', newCompleted);
-                const stepTextEl = r.querySelector('.step-text');
-                if (stepTextEl) {
-                    stepTextEl.classList.toggle('completed', newCompleted);
-                }
-            }
-            
-            if (newCompleted && doneSection) {
-                // Move all rows together to done section (in reverse order to maintain sequence)
-                for (let i = affectedRows.length - 1; i >= 0; i--) {
-                    doneSection.appendChild(affectedRows[i]);
-                }
-            } else if (!newCompleted && doneSection) {
-                // When uncompleting, only the parent row is moved back
-                // (children stay done -- they can be toggled individually)
-                const parentRow = row;
-                const insertRef = findStepInsertionPosition(parentRow, item, addBtn);
-                if (insertRef) {
-                    insertRef.parentNode.insertBefore(parentRow, insertRef.nextSibling);
-                } else if (addBtn.parentNode) {
-                    addBtn.parentNode.insertBefore(parentRow, addBtn);
-                }
-            }
-            
-            // Update done toggle visibility
-            if (doneSection) {
-                const doneRows = doneSection.querySelectorAll('.step-row--display');
-                doneSection.classList.toggle('is-hidden', doneRows.length === 0);
-                if (doneToggle) {
-                    doneToggle.setAttribute('aria-expanded', doneRows.length > 0 ? 'true' : 'false');
-                }
-            }
+        if (hasDescendants) {
+            toggleGroupCompletion(item.steps, stepId, newCompleted);
+        } else {
+            toggleStepCompletion(item.steps, stepId, newCompleted);
         }
-        
+
+        if (!newCompleted && hasDescendants) {
+            // The restored family must be visible: open this group itself and
+            // every ancestor group hiding it (e.g. a collapsed grandparent).
+            clearChecklistGroupCollapsed(item.id, stepId);
+            expandChecklistAncestorsForStep(item, stepId);
+        }
+
         // Always persist immediately — even in the modal (localOnly=true) — so
         // toggles are not lost if close races the debounced autosave.
+        // syncItemBodyFromDom only syncs text fields, never completion state.
         if (beforeItem) {
             syncItemBodyFromDom(root, item);
             commitInlineChecklistOp(item, beforeItem, { localOnly: false });

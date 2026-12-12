@@ -802,10 +802,6 @@ body.is-checklist-dragging {
     display: block;
 }
 
-.checklist-done-section.is-hidden {
-    display: none;
-}
-
 /* Checklist toolbar */
 .checklist-toolbar {
     display: flex;

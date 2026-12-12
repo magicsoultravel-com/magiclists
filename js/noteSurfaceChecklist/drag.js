@@ -1,7 +1,7 @@
 /** @module {"owns":"pointer drag for checklist steps - ghosts, drop targeting with computed insert bounds, and the reorder/indent intent that lands as one committed operation", "related":["noteSurfaceChecklist.js","noteSurfaceChecklist/targeting.js","noteSurfaceChecklist/collapse.js","noteSurfaceChecklist/ops.js","checklistSteps.js"]} */
 import { computeVisibleInsertBounds, resolvePointerDropTarget, moveChecklistStepBlock } from '../checklistSteps.js';
 import { mutateItem, syncItemBodyFromDom, commitInlineChecklistOp, flushDesktopAutoSave } from '../noteSurfaceMutations.js';
-import { expandChecklistAncestorsForStep, getCachedChecklistCollapsedKeys, getCachedChecklistDoneCollapsed, invalidateChecklistCache } from './collapse.js';
+import { expandChecklistAncestorsForStep, getChecklistCollapsedKeys } from './collapse.js';
 import { getActiveRows } from './targeting.js';
 import { setPendingChecklistFocus, prepareInlineOpSnapshot } from './ops.js';
 
@@ -149,7 +149,7 @@ export function attachChecklistDrag(root, item, {
             flushDesktopAutoSave(root, item);
             syncItemBodyFromDom(shell, item);
             // Use cached values during drag operations
-            const collapsedKeys = getCachedChecklistCollapsedKeys();
+            const collapsedKeys = getChecklistCollapsedKeys();
             const beforeItem = prepareInlineOpSnapshot(root, item, localOnly);
             let parentIdToExpand = null;
             let levelChanged = false;
@@ -183,8 +183,6 @@ export function attachChecklistDrag(root, item, {
             if (levelChanged) refresh();
         }
         activeDrag = null;
-        // Invalidate cache after drag completes
-        invalidateChecklistCache();
     };
 
     const onMove = (e) => {
@@ -242,10 +240,6 @@ export function attachChecklistDrag(root, item, {
         const activeSteps = (item.steps || []).filter((step) => !step.completed);
         const stepIndex = activeSteps.findIndex((step) => step.id === stepId);
         if (stepIndex < 0) return;
-
-        // Cache localStorage reads at drag start for performance
-        getCachedChecklistCollapsedKeys();
-        getCachedChecklistDoneCollapsed();
 
         // Cache active rows at drag start to avoid repeated DOM queries during pointermove
         const cachedRows = getActiveRows(root);

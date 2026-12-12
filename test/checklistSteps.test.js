@@ -319,14 +319,15 @@ describe('mutation ops keep the position model intact', () => {
         assert.deepEqual(assertStepsInvariants(base), []);
     });
 
-    it('toggleGroupCompletion only marks parent when uncompleting', () => {
-        // Parent is already done, children are done too - uncomplete parent only
+    it('toggleGroupCompletion unchecks the whole subtree when uncompleting a parent', () => {
+        // Symmetric with checking: the whole family returns to active together,
+        // never stranding done children under a ghost in the done section.
         const steps = stepsToParentOrder([pstep('a', 0, true), pstep('b', 1, true), pstep('c', 2, true), pstep('d', 0, false)]);
         const affected = toggleGroupCompletion(steps, 'a', false);
-        assert.deepEqual(affected, ['a']); // only parent
+        assert.deepEqual(affected, ['a', 'b', 'c']);
         assert.equal(steps[0].completed, false);
-        assert.equal(steps[1].completed, true); // child stays done
-        assert.equal(steps[2].completed, true); // child stays done
+        assert.equal(steps[1].completed, false);
+        assert.equal(steps[2].completed, false);
         assert.equal(steps[3].completed, false);
         assert.deepEqual(assertStepsInvariants(steps), []);
     });
@@ -406,14 +407,78 @@ describe('moveChecklistStepBlock (model-first drag)', () => {
         assert.deepEqual(assertStepsInvariants(res.steps), []);
     });
 
-    it('keeps done steps appended at the end', () => {
+    it('keeps untouched done steps in place (no re-append)', () => {
         const steps = stepsToParentOrder([
             pstep('a', 0), pstep('d', 0, true), pstep('x', 0), pstep('xc', 1), pstep('b', 0)
         ]);
         const res = moveChecklistStepBlock(steps, 'x', {
             dropMode: 'sibling', insertIndex: 99, anchorStepId: null, itemId: 'item', collapsedKeys: {}
         });
-        assert.deepEqual(res.steps.map((s) => s.id), ['a', 'b', 'x', 'xc', 'd']);
+        // 'd' was authored after 'a' and is not part of the move: it stays there
+        // instead of being appended after the moved block.
+        assert.deepEqual(res.steps.map((s) => s.id), ['a', 'd', 'b', 'x', 'xc']);
+        assert.deepEqual(assertStepsInvariants(res.steps), []);
+    });
+
+    it('sibling drop at the bottom of its family keeps the parent (anchor = last sibling)', () => {
+        // Regression: dropping child 'c1' below 'c2' (still inside family 'p')
+        // used to snap c1 to the next family's level and lose its parent.
+        const steps = stepsToParentOrder([
+            pstep('p', 0), pstep('c1', 1), pstep('c2', 1), pstep('next', 0)
+        ]);
+        // Visible others (block removed) = [p, c2, next]; pointer over c2's
+        // lower half => insertIndex 2 (below c2), anchor c2, sibling mode.
+        const res = moveChecklistStepBlock(steps, 'c1', {
+            dropMode: 'sibling', insertIndex: 2, anchorStepId: 'c2', itemId: 'item', collapsedKeys: {}
+        });
+        assert.deepEqual(res.steps.map((s) => s.id), ['p', 'c2', 'c1', 'next']);
+        const c1 = res.steps.find((s) => s.id === 'c1');
+        assert.equal(c1.level, 1);
+        assert.equal(c1.parentId, 'p');
+        assert.equal(res.levelChanged, false);
+        assert.deepEqual(assertStepsInvariants(res.steps), []);
+    });
+
+    it('sibling drop below its family (anchor = next family row) outdents to that family', () => {
+        const steps = stepsToParentOrder([
+            pstep('p', 0), pstep('c1', 1), pstep('c2', 1), pstep('next', 0)
+        ]);
+        // Pointer over 'next' => insertIndex 3 (below next), anchor next.
+        const res = moveChecklistStepBlock(steps, 'c1', {
+            dropMode: 'sibling', insertIndex: 3, anchorStepId: 'next', itemId: 'item', collapsedKeys: {}
+        });
+        assert.deepEqual(res.steps.map((s) => s.id), ['p', 'c2', 'next', 'c1']);
+        const c1 = res.steps.find((s) => s.id === 'c1');
+        assert.equal(c1.level, 0);
+        assert.equal(c1.parentId, null);
+        assert.equal(res.levelChanged, true);
+        assert.deepEqual(assertStepsInvariants(res.steps), []);
+    });
+
+    it('child drop onto the last row of a family nests under that row', () => {
+        const steps = stepsToParentOrder([
+            pstep('p', 0), pstep('c1', 1), pstep('c2', 1), pstep('x', 0)
+        ]);
+        const res = moveChecklistStepBlock(steps, 'x', {
+            dropMode: 'child', insertIndex: 2, anchorStepId: 'c2', itemId: 'item', collapsedKeys: {}
+        });
+        assert.deepEqual(res.steps.map((s) => s.id), ['p', 'c1', 'c2', 'x']);
+        const x = res.steps.find((s) => s.id === 'x');
+        assert.equal(x.level, 2);
+        assert.equal(x.parentId, 'c2');
+        assert.equal(res.parentId, 'c2');
+        assert.deepEqual(assertStepsInvariants(res.steps), []);
+    });
+
+    it('done descendants travel with the moved block', () => {
+        const steps = stepsToParentOrder([
+            pstep('a', 0), pstep('g', 0), pstep('gd', 1, true), pstep('ga', 1), pstep('b', 0)
+        ]);
+        const res = moveChecklistStepBlock(steps, 'g', {
+            dropMode: 'sibling', insertIndex: 99, anchorStepId: null, itemId: 'item', collapsedKeys: {}
+        });
+        assert.deepEqual(res.steps.map((s) => s.id), ['a', 'b', 'g', 'gd', 'ga']);
+        assert.equal(res.steps.find((s) => s.id === 'gd').parentId, 'g');
         assert.deepEqual(assertStepsInvariants(res.steps), []);
     });
 });

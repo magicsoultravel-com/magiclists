@@ -1,13 +1,7 @@
-/** @module {"owns":"which checklist groups are collapsed - the localStorage-backed state, the expand/collapse-all toolbar and the short-lived read cache used on drag/render hot paths", "related":["noteSurfaceChecklist.js","noteSurfaceChecklist/targeting.js","noteSurfaceChecklist/drag.js","checklistSteps.js"]} */
+/** @module {"owns":"which checklist groups are collapsed - the localStorage-backed state and the expand/collapse-all toolbar", "related":["noteSurfaceChecklist.js","noteSurfaceChecklist/targeting.js","noteSurfaceChecklist/drag.js","checklistSteps.js"]} */
 import { ACTION_ICONS } from '../icons.js';
 import { escapeHTML } from '../domEscape.js';
-import { getStepLevel, partitionChecklistSteps, checklistHasIndentations, stepHasDescendants, buildCompletedChecklistRows } from '../checklistSteps.js';
-
-
-let _cachedCollapsedKeys = null;
-let _cachedDoneCollapsed = null;
-let _cacheTimestamp = 0;
-const CACHE_TTL = 1000; // 1 second cache for hot paths
+import { findStepParentIndex, partitionChecklistSteps, checklistHasIndentations, stepHasDescendants, buildCompletedChecklistRows } from '../checklistSteps.js';
 
 export function getChecklistCollapsedKeys() {
     try {
@@ -106,42 +100,38 @@ export function isChecklistGroupCollapsed(itemId, stepId) {
     return !!collapsed[`${itemId}:${stepId}`];
 }
 
+const COLLAPSED_STORAGE_KEY = 'matrix_checklist_collapsed';
+
+/** Delete one group's collapsed key (a no-op when it was already expanded). */
+export function clearChecklistGroupCollapsed(itemId, stepId) {
+    if (!itemId || !stepId) return;
+    const collapsed = getChecklistCollapsedKeys();
+    const key = `${itemId}:${stepId}`;
+    if (!collapsed[key]) return;
+    delete collapsed[key];
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(collapsed));
+}
+
+/**
+ * Expand every ancestor group of a step by deleting their real collapse keys
+ * (`<itemId>:<ancestorStepId>`), walking the parent chain derived from levels
+ * so it also works on legacy steps without a stored parentId.
+ */
 export function expandChecklistAncestorsForStep(item, stepId) {
     if (!item?.id || !item.steps) return;
     const collapsed = getChecklistCollapsedKeys();
-    const step = item.steps.find((s) => s.id === stepId);
-    if (!step) return;
-
-    const level = getStepLevel(step);
-    for (let i = 0; i < level; i++) {
-        const ancestorKey = `${item.id}:ancestor_${i}`;
-        delete collapsed[ancestorKey];
+    let changed = false;
+    let idx = item.steps.findIndex((s) => s.id === stepId);
+    while (idx >= 0) {
+        idx = findStepParentIndex(item.steps, idx);
+        if (idx < 0) break;
+        const key = `${item.id}:${item.steps[idx].id}`;
+        if (collapsed[key]) {
+            delete collapsed[key];
+            changed = true;
+        }
     }
-    localStorage.setItem('matrix_checklist_collapsed', JSON.stringify(collapsed));
-}
-
-export function getCachedChecklistCollapsedKeys() {
-    const now = Date.now();
-    if (_cachedCollapsedKeys && (now - _cacheTimestamp) < CACHE_TTL) {
-        return _cachedCollapsedKeys;
+    if (changed) {
+        localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(collapsed));
     }
-    _cachedCollapsedKeys = getChecklistCollapsedKeys();
-    _cacheTimestamp = now;
-    return _cachedCollapsedKeys;
-}
-
-export function getCachedChecklistDoneCollapsed() {
-    const now = Date.now();
-    if (_cachedDoneCollapsed && (now - _cacheTimestamp) < CACHE_TTL) {
-        return _cachedDoneCollapsed;
-    }
-    _cachedDoneCollapsed = getChecklistDoneCollapsed();
-    _cacheTimestamp = now;
-    return _cachedDoneCollapsed;
-}
-
-export function invalidateChecklistCache() {
-    _cachedCollapsedKeys = null;
-    _cachedDoneCollapsed = null;
-    _cacheTimestamp = 0;
 }

@@ -1,14 +1,12 @@
 // test/noteSurfaceChecklistCollapse.test.js
 // Characterization tests for js/noteSurfaceChecklist/collapse.js — the
-// localStorage-backed "which groups are collapsed" state, the expand/collapse-all
-// toolbar, and the one-second read cache that keeps drag/render hot paths from
-// hitting localStorage on every row.
+// localStorage-backed "which groups are collapsed" state and the
+// expand/collapse-all toolbar.
 //
-// Two behaviours here are easy to break and hard to see in a browser:
-//   * reopening a group *deletes* its key instead of storing false, so the JSON
-//     blob does not grow a key per group the user ever opened;
-//   * the cache is time-based, not write-through, so a mutation is invisible to
-//     readers until `invalidateChecklistCache` runs or the TTL expires.
+// The behaviour here that is easy to break and hard to see in a browser:
+// reopening a group *deletes* its key instead of storing false, so the JSON
+// blob does not grow a key per group the user ever opened. Ancestor expansion
+// likewise deletes the real `<itemId>:<ancestorStepId>` keys.
 //
 // Run with: npm test  (node --test)
 import { describe, it, beforeEach } from 'node:test';
@@ -35,8 +33,7 @@ const {
     buildChecklistExpandCollapseAllHtml,
     isChecklistGroupCollapsed,
     expandChecklistAncestorsForStep,
-    getCachedChecklistCollapsedKeys,
-    invalidateChecklistCache
+    clearChecklistGroupCollapsed
 } = await import('../js/noteSurfaceChecklist/collapse.js');
 
 const COLLAPSED = 'matrix_checklist_collapsed';
@@ -55,7 +52,6 @@ const item = (over = {}) => ({
 
 beforeEach(() => {
     localStorage.clear();
-    invalidateChecklistCache();
 });
 
 describe('checklist collapse · stored state', () => {
@@ -161,13 +157,47 @@ describe('checklist collapse · collapsible groups', () => {
         assert.equal(checklistGroupsAnyExpanded(item()), true);
     });
 
-    it('re-expands the ancestors of a deep step', () => {
-        localStorage.setItem(COLLAPSED, JSON.stringify({ 'i1:ancestor_0': true, 'i1:ancestor_1': true }));
-        const deep = item({ steps: [{ id: 'deep', text: 'deep', level: 2 }] });
+    it('re-expands the ancestors of a deep step via their real collapse keys', () => {
+        // Keys are `<itemId>:<ancestorStepId>` — the old implementation deleted
+        // fictional `ancestor_<n>` keys and never actually expanded anything.
+        localStorage.setItem(COLLAPSED, JSON.stringify({ 'i1:top': true, 'i1:mid': true, 'i1:other': true }));
+        const deep = item({
+            steps: [
+                { id: 'top', text: 'top', level: 0 },
+                { id: 'mid', text: 'mid', level: 1 },
+                { id: 'deep', text: 'deep', level: 2 },
+                { id: 'other', text: 'other', level: 0 }
+            ]
+        });
 
         expandChecklistAncestorsForStep(deep, 'deep');
 
-        assert.deepEqual(getChecklistCollapsedKeys(), {});
+        // Ancestors open; the step itself and unrelated groups are untouched.
+        assert.deepEqual(getChecklistCollapsedKeys(), { 'i1:other': true });
+    });
+
+    it('does not write when no ancestor is collapsed', () => {
+        const deep = item({
+            steps: [
+                { id: 'top', text: 'top', level: 0 },
+                { id: 'deep', text: 'deep', level: 1 }
+            ]
+        });
+
+        expandChecklistAncestorsForStep(deep, 'deep');
+
+        assert.equal(localStorage.getItem(COLLAPSED), null);
+    });
+
+    it('clearChecklistGroupCollapsed deletes only that group key', () => {
+        localStorage.setItem(COLLAPSED, JSON.stringify({ 'i1:p1': true, 'i1:c1': true }));
+
+        clearChecklistGroupCollapsed('i1', 'p1');
+        assert.deepEqual(getChecklistCollapsedKeys(), { 'i1:c1': true });
+
+        // Clearing an already-open group is a no-op (no rewrite).
+        clearChecklistGroupCollapsed('i1', 'p1');
+        assert.deepEqual(getChecklistCollapsedKeys(), { 'i1:c1': true });
     });
 });
 
@@ -190,25 +220,6 @@ describe('checklist collapse · toolbar markup', () => {
         collapseAllChecklistGroups(item());
 
         assert.match(buildChecklistExpandCollapseAllHtml(item()), /title="Expand all checklist groups"/);
-    });
-});
-
-describe('checklist collapse · read cache', () => {
-    it('serves the same parse within the TTL even after a write', () => {
-        const first = getCachedChecklistCollapsedKeys();
-        localStorage.setItem(COLLAPSED, JSON.stringify({ 'i1:p1': true }));
-
-        assert.equal(getCachedChecklistCollapsedKeys(), first, 'the cache is not write-through');
-        assert.deepEqual(getCachedChecklistCollapsedKeys(), {});
-    });
-
-    it('rereads after invalidation', () => {
-        getCachedChecklistCollapsedKeys();
-        localStorage.setItem(COLLAPSED, JSON.stringify({ 'i1:p1': true }));
-
-        invalidateChecklistCache();
-
-        assert.deepEqual(getCachedChecklistCollapsedKeys(), { 'i1:p1': true });
     });
 });
 

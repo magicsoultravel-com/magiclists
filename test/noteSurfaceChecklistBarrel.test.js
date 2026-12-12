@@ -22,7 +22,7 @@ const SLICES = {
         'getChecklistCollapsedKeys', 'getChecklistDoneCollapsed', 'isChecklistDoneSectionCollapsed',
         'toggleChecklistDoneSection', 'getChecklistCollapsibleKeys', 'checklistGroupsAnyExpanded',
         'collapseAllChecklistGroups', 'expandAllChecklistGroups', 'toggleChecklistExpandCollapseAll',
-        'buildChecklistExpandCollapseAllHtml', 'expandChecklistAncestorsForStep'
+        'buildChecklistExpandCollapseAllHtml', 'expandChecklistAncestorsForStep', 'clearChecklistGroupCollapsed'
     ],
     './noteSurfaceChecklist/targeting.js': ['getActiveRows'],
     './noteSurfaceChecklist/ops.js': [

@@ -18,6 +18,7 @@ export {
     toggleChecklistDoneSection,
     toggleChecklistExpandCollapseAll,
     expandChecklistAncestorsForStep,
+    clearChecklistGroupCollapsed,
     isChecklistDoneSectionCollapsed,
     getChecklistCollapsibleKeys,
     checklistGroupsAnyExpanded,
