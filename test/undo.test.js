@@ -206,16 +206,21 @@ describe('Undo/Redo with checklist step operations', () => {
             
             const before = cloneItemDeep(item);
             
-            toggleStepCompletion(item.steps, 'a', true);
+            // Leaf toggle: 'b' is under 'a', and normalizeItemForSave now
+            // reconciles parent flags bottom-up, so the redo state is
+            // consistent ('a' done iff its whole subtree is done).
+            toggleStepCompletion(item.steps, 'b', true);
             const after = normalizeItemForSave(item, { preserveEmptySteps: true });
             
             undoMgr.recordChange(before, after);
             
             const undone = undoMgr.undo();
-            assert.equal(undone.steps.find(s => s.id === 'a').completed, false);
+            assert.equal(undone.steps.find(s => s.id === 'b').completed, false);
             
             const redone = undoMgr.redo();
-            assert.equal(redone.steps.find(s => s.id === 'a').completed, true);
+            assert.equal(redone.steps.find(s => s.id === 'b').completed, true);
+            assert.equal(redone.steps.find(s => s.id === 'a').completed, true,
+                'parent reconciles to done when its subtree completes');
         });
         
         it('undo/redo preserves parentId and order after completion toggle', () => {
@@ -228,7 +233,11 @@ describe('Undo/Redo with checklist step operations', () => {
             
             const before = cloneItemDeep(item);
             
-            toggleStepCompletion(item.steps, 'a', true);
+            // Toggle the leaf 'c': normalizeItemForSave reconciles ancestors
+            // bottom-up, so completing the last open descendant checks 'b'
+            // and 'a' too. (Toggling parent 'b' alone would normalize back
+            // to a no-op — b stays open while c is open.)
+            toggleStepCompletion(item.steps, 'c', true);
             const after = normalizeItemForSave(item, { preserveEmptySteps: true });
             
             undoMgr.recordChange(before, after);
@@ -241,7 +250,11 @@ describe('Undo/Redo with checklist step operations', () => {
             assert.equal(undone.steps[1].parentId, 'a');
             
             const redone = undoMgr.redo();
-            assert.equal(redone.steps[0].completed, true);
+            assert.equal(redone.steps.find(s => s.id === 'c').completed, true);
+            assert.equal(redone.steps.find(s => s.id === 'b').completed, true,
+                'b reconciles to done: its whole subtree is done');
+            assert.equal(redone.steps[0].completed, true,
+                'a reconciles to done as well');
         });
     });
     
@@ -677,7 +690,9 @@ describe('Undo stack invariant preservation', () => {
         
         const before = cloneItemDeep(item1);
         
-        toggleStepCompletion(item1.steps, 'b', true);
+        // Toggle the leaf 'c' (toggling parent 'b' would normalize back to a
+        // no-op while c is open, since parent flags are derived).
+        toggleStepCompletion(item1.steps, 'c', true);
         const after = normalizeItemForSave(item1, { preserveEmptySteps: true });
         
         const delta = itemForwardDelta(before, after);
@@ -688,7 +703,9 @@ describe('Undo stack invariant preservation', () => {
         
         assert.equal(restoredAfter.steps.find(s => s.id === 'b').parentId, 'a');
         assert.equal(restoredAfter.steps.find(s => s.id === 'c').parentId, 'b');
-        assert.equal(restoredAfter.steps.find(s => s.id === 'b').completed, true);
+        assert.equal(restoredAfter.steps.find(s => s.id === 'c').completed, true);
+        assert.equal(restoredAfter.steps.find(s => s.id === 'b').completed, true,
+            'b reconciles to done with its subtree');
     });
 });
 

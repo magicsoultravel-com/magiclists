@@ -27,7 +27,7 @@ const SLICES = {
     './noteSurfaceChecklist/targeting.js': ['getActiveRows'],
     './noteSurfaceChecklist/ops.js': [
         'insertChecklistStep', 'removeChecklistStepAndFocus', 'handleChecklistBackspace',
-        'handleChecklistDelete', 'handleChecklistEnter', 'prepareInlineOpSnapshot', 'createStepId'
+        'handleChecklistDelete', 'handleChecklistEnter', 'prepareInlineOpSnapshot', 'createStepId', 'hydrateChecklistMixedChecks'
     ],
     './noteSurfaceChecklist/drag.js': ['attachChecklistDrag'],
     './noteSurfaceChecklist/interactions.js': ['isChecklistInteraction', 'bindChecklistInteractions']

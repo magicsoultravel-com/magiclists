@@ -40,7 +40,8 @@ export {
     prepareInlineOpSnapshot,
     handleChecklistBackspace,
     handleChecklistDelete,
-    createStepId
+    createStepId,
+    hydrateChecklistMixedChecks
 } from './noteSurfaceChecklist/ops.js';
 export {
     buildChecklistRowHtml

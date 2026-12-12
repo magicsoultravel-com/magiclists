@@ -19,6 +19,9 @@ import {
     assertStepsInvariants,
     toggleStepCompletion,
     toggleGroupCompletion,
+    getStepCompletionState,
+    computeChecklistCompletionStates,
+    reconcileChecklistCompletion,
     getGroupStepIds,
     addChecklistStep,
     splitChecklistStep,
@@ -33,6 +36,7 @@ import {
     annotateChecklistTreeGuides,
     insertChecklistStepBefore
 } from '../js/checklistSteps.js';
+import { normalizeItemForSave } from '../js/noteModel.js';
 
 function step(id, level, completed = false) {
     return { id, text: id, level, completed };
@@ -340,6 +344,95 @@ describe('mutation ops keep the position model intact', () => {
         assert.equal(base[1].completed, false);
         assert.equal(base[2].completed, false);
         assert.deepEqual(assertStepsInvariants(base), []);
+    });
+
+    it('unchecking one child turns its parent mixed in place (no orphaning)', () => {
+        // Molecule: fully-checked family, reopen one leaf. Structure and the
+        // done siblings are untouched; only the parent's flag reconciles.
+        const steps = stepsToParentOrder([
+            pstep('groc', 0, true), pstep('milk', 1, true), pstep('bread', 1, true)
+        ]);
+
+        toggleStepCompletion(steps, 'milk', false);
+        const affected = reconcileChecklistCompletion(steps, 'milk');
+
+        assert.deepEqual(affected, ['groc']);
+        const state = (id) => getStepCompletionState(steps, steps.findIndex((s) => s.id === id));
+        assert.equal(state('groc'), 'mixed');
+        assert.equal(steps.find((s) => s.id === 'groc').completed, false);
+        assert.equal(steps.find((s) => s.id === 'milk').parentId, 'groc'); // stays under the parent
+        assert.equal(steps.find((s) => s.id === 'bread').completed, true); // sibling unchanged
+        assert.deepEqual(steps.map((s) => s.id), ['groc', 'milk', 'bread']); // order untouched
+        assert.deepEqual(assertStepsInvariants(steps), []);
+
+        // Re-checking the last open descendant fully re-checks the parent.
+        toggleStepCompletion(steps, 'milk', true);
+        assert.deepEqual(reconcileChecklistCompletion(steps, 'milk'), ['groc']);
+        assert.equal(state('groc'), 'done');
+        assert.equal(steps.find((s) => s.id === 'groc').completed, true);
+    });
+
+    it('unchecking a deep child makes every ancestor mixed', () => {
+        const steps = stepsToParentOrder([
+            pstep('top', 0, true), pstep('mid', 1, true), pstep('leaf', 2, true), pstep('side', 1, true)
+        ]);
+
+        toggleStepCompletion(steps, 'leaf', false);
+        assert.deepEqual(reconcileChecklistCompletion(steps, 'leaf'), ['mid', 'top']);
+
+        assert.equal(steps.find((s) => s.id === 'mid').completed, false);
+        assert.equal(steps.find((s) => s.id === 'top').completed, false);
+        // 'side' is still done, so top is mixed; mid's only descendant reopened, so it is open.
+        assert.equal(getStepCompletionState(steps, 0), 'mixed');
+        assert.equal(getStepCompletionState(steps, 1), 'open');
+        assert.equal(steps.find((s) => s.id === 'leaf').parentId, 'mid');
+        assert.deepEqual(assertStepsInvariants(steps), []);
+    });
+
+    it('completion states derive from descendants, not the stored parent flag', () => {
+        // Legacy/inconsistent flags: parent stored open over done children is
+        // still 'done'; stored checked over open children is 'mixed'.
+        const openParent = stepsToParentOrder([pstep('a', 0, false), pstep('b', 1, true)]);
+        assert.equal(getStepCompletionState(openParent, 0), 'done');
+
+        const checkedParent = stepsToParentOrder([pstep('a', 0, true), pstep('b', 1, false), pstep('c', 1, true)]);
+        assert.equal(getStepCompletionState(checkedParent, 0), 'mixed');
+
+        const noneDone = stepsToParentOrder([pstep('a', 0, true), pstep('b', 1, false)]);
+        assert.equal(getStepCompletionState(noneDone, 0), 'open');
+
+        const states = computeChecklistCompletionStates(checkedParent);
+        assert.deepEqual([...states.entries()], [['a', 'mixed'], ['b', 'open'], ['c', 'done']]);
+    });
+
+    it('reconcile without a stepId canonicalizes the whole list bottom-up', () => {
+        const steps = stepsToParentOrder([
+            pstep('top', 0, true), pstep('mid', 1, true), pstep('leaf', 2, false), pstep('leaf2', 2, true)
+        ]);
+
+        const affected = reconcileChecklistCompletion(steps);
+
+        // leaf open => mid cannot be done; mid open => top cannot be done.
+        // Bottom-up: deep parents settle (and are reported) before their own.
+        assert.deepEqual(affected, ['mid', 'top']);
+        assert.equal(steps.find((s) => s.id === 'top').completed, false);
+        assert.equal(steps.find((s) => s.id === 'mid').completed, false);
+        assert.equal(getStepCompletionState(steps, 0), 'mixed');
+        // Idempotent: a second pass changes nothing.
+        assert.deepEqual(reconcileChecklistCompletion(steps), []);
+    });
+
+    it('normalizeItemForSave heals inconsistent parent completion flags', () => {
+        const item = {
+            id: 'n1', title: 'T', content: '',
+            steps: [
+                { id: 'a', text: 'a', level: 0, completed: true },
+                { id: 'b', text: 'b', level: 1, completed: false }
+            ]
+        };
+        const normalized = normalizeItemForSave(item, { preserveEmptySteps: true });
+        assert.equal(normalized.steps.find((s) => s.id === 'a').completed, false);
+        assert.equal(normalized.steps.find((s) => s.id === 'b').completed, false);
     });
 
     it('getGroupStepIds returns all steps in a group', () => {

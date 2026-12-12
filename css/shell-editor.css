@@ -213,6 +213,19 @@ body.is-checklist-dragging {
     background-repeat: no-repeat;
 }
 
+/* Mixed parent: some descendants done, some open — dash instead of a tick. */
+.step-row .step-check:indeterminate {
+    background-color: color-mix(in srgb, var(--accent) 88%, transparent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.4 4.2 6.6 4.2' fill='none' stroke='white' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size: 7px 7px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.step-row--edit .step-check:indeterminate {
+    background-size: 10px 10px;
+}
+
 .step-row .step-check:focus-visible {
     outline: none;
     box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent);

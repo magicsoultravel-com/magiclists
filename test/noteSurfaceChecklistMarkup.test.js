@@ -93,6 +93,52 @@ describe('expanded checklist markup · done section', () => {
     });
 });
 
+describe('expanded checklist markup · mixed parents', () => {
+    it('renders a mixed parent in Active with a mixed checkbox, done child under a ghost', async () => {
+        const html = await build({
+            id: 'n1',
+            steps: [
+                step('p', 'parent', { level: 0 }),
+                step('c1', 'open child', { level: 1 }),
+                step('c2', 'done child', { level: 1, completed: true })
+            ]
+        });
+
+        // Editable parent row in the active section carries the mixed marker.
+        assert.match(html, /class="step-row step-row--display step-row--mixed" data-step-id="p"/);
+        assert.match(html, /data-mixed="true" aria-checked="mixed"/);
+        // Done child still groups under a read-only ghost in Completed.
+        assert.match(html, /step-row--ghost/);
+        assert.match(html, /data-ghost-step="1"/);
+        assert.match(html, /done child/);
+    });
+
+    it('renders a fully-done family without mixed markers (parent joins Completed)', async () => {
+        const html = await build({
+            id: 'n1',
+            steps: [
+                step('p', 'parent', { level: 0, completed: true }),
+                step('c1', 'done child', { level: 1, completed: true })
+            ]
+        });
+
+        assert.equal(/data-mixed/.test(html), false);
+        assert.equal(/step-row--ghost/.test(html), false, 'no ghost once the real parent is done');
+    });
+
+    it('renders an all-open family without mixed markers', async () => {
+        const html = await build({
+            id: 'n1',
+            steps: [
+                step('p', 'parent', { level: 0 }),
+                step('c1', 'open child', { level: 1 })
+            ]
+        });
+
+        assert.equal(/data-mixed/.test(html), false);
+    });
+});
+
 describe('expanded checklist markup · module boundary', () => {
     it('re-exports buildExpandedChecklistHtml by identity', async () => {
         installGlobals();

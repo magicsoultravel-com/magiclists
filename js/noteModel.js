@@ -2,7 +2,7 @@
 import { stripRichText } from './richText.js';
 import { normalizeTileSize } from './tileGeometry.js';
 import { resolveNoteTemplate, sheetFirstCellText, sheetHasContent, sheetIsActive } from './sheet.js';
-import { stepsToParentOrder } from './checklistSteps.js';
+import { stepsToParentOrder, reconcileChecklistCompletion } from './checklistSteps.js';
 import { DesktopManager } from './desktopManager.js';
 import { createEmptyDocument, migrateDocument } from './canvasDocument.js';
 import { noteCanvasHasContent } from './noteFieldOwnership.js';
@@ -227,6 +227,10 @@ export function normalizeItemForSave(item, { preserveEmptySteps = false } = {}) 
     const steps = stepsToParentOrder(preserveEmptySteps
         ? [...allSteps]
         : allSteps.filter((step) => stripRichText(step?.text || '').trim()));
+    // Canonical completion: a parent's stored flag is derived (done iff its
+    // whole subtree is done), so legacy/imported data with a checked parent
+    // over open children — or vice versa — heals on the next save.
+    reconcileChecklistCompletion(steps);
     const hasTitle = stripRichText(item.title || '').trim();
     const startDateTime = String(item.startDateTime || '').trim()
         ? item.startDateTime

@@ -1,7 +1,7 @@
 /** @module {"owns":"note card composition - theme, category band, the board editor card and the in-place refreshers that keep a rendered card in sync", "related":["noteSurfaceHtml.js","noteSurfaceHtml/shell.js","noteSurface.js","cardTheme.js"]} */
 import { CARD_ICONS } from '../icons.js';
 import { UNCATEGORIZED_COLOR, getCardRenderContext } from '../categories.js';
-import { bindChecklistInteractions, attachChecklistDrag } from '../noteSurfaceChecklist.js';
+import { bindChecklistInteractions, attachChecklistDrag, hydrateChecklistMixedChecks } from '../noteSurfaceChecklist.js';
 import { applyCardTheme } from '../cardTheme.js';
 import { resolveNoteColor } from '../colorPicker.js';
 import { NoteSurface } from '../noteSurface.js';
@@ -321,6 +321,10 @@ export function refreshNoteBody(body, item, {
 
     // Re-render the checklist section
     expandedChecklist.outerHTML = buildExpandedChecklistHtml(item, true, { richEdit });
+
+    // Mixed parents carry data-mixed in markup; the native indeterminate
+    // property must be applied now that the fresh rows exist.
+    hydrateChecklistMixedChecks(body);
 
     // Restore scroll position after re-render
     if (scrollContainer.scrollTop !== cachedScrollTop) {

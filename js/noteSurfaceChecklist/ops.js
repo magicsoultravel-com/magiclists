@@ -1,5 +1,5 @@
 /** @module {"owns":"checklist step operations - insert, remove, and the Backspace/Delete/Enter key handling that edits the tree in place with surgical DOM updates", "related":["noteSurfaceChecklist.js","noteSurfaceChecklist/rows.js","noteSurfaceChecklist/collapse.js","checklistSteps.js"]} */
-import { partitionChecklistSteps, stepHasDescendants, buildVisibleChecklistSteps, annotateChecklistTreeGuides, addChecklistStep, insertChecklistStepBefore, splitChecklistStep, deleteChecklistStep, mergeChecklistStepIntoPrev } from '../checklistSteps.js';
+import { partitionChecklistSteps, stepHasDescendants, buildVisibleChecklistSteps, annotateChecklistTreeGuides, addChecklistStep, insertChecklistStepBefore, splitChecklistStep, deleteChecklistStep, mergeChecklistStepIntoPrev, getStepCompletionState } from '../checklistSteps.js';
 import { sanitizeRichHtml, linkifyPlainUrls } from '../richText.js';
 import { mutateItem, syncInlineFieldToItem, commitInlineChecklistOp, flushDesktopAutoSave } from '../noteSurfaceMutations.js';
 import { focusInlineEdit, splitInlineEditAtCaret, insertTextAtCaret, isAtAbsoluteStart } from '../noteSurfaceEditing.js';
@@ -36,6 +36,19 @@ export function setPendingChecklistFocus(root, stepId, edge = 'start') {
     root.dataset.pendingFocusEdge = edge;
 }
 
+/**
+ * Set the native indeterminate property on mixed parent checkboxes. The mixed
+ * state is marked in markup via data-mixed="true" (there is no HTML attribute
+ * for indeterminate); this must run after any render that (re)creates rows —
+ * full refreshes and the surgical insertions below.
+ */
+export function hydrateChecklistMixedChecks(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll('.step-check[data-mixed="true"]').forEach((cb) => {
+        cb.indeterminate = true;
+    });
+}
+
 // Surgical DOM update: insert a new step row into the DOM
 export function insertStepRowInDom(root, newStep, item, { afterStepId = null, beforeStepId = null, richEdit = false } = {}) {
     if (!root || !newStep || !item) return null;
@@ -54,11 +67,13 @@ export function insertStepRowInDom(root, newStep, item, { afterStepId = null, be
         treeGuides: []
     };
     
+    const newIdx = (item.steps || []).findIndex((s) => s.id === newStep.id);
     const rowHtml = buildChecklistRowHtml(newStep, {
         hasKids: newRowInfo.hasKids,
         isCollapsed: newRowInfo.isCollapsed,
         collapseKey: newRowInfo.collapseKey,
         isDoneSection: false,
+        isMixed: newIdx >= 0 && getStepCompletionState(item.steps, newIdx) === 'mixed',
         treeGuides: newRowInfo.treeGuides,
         canEdit: true,
         richEdit,
@@ -68,6 +83,9 @@ export function insertStepRowInDom(root, newStep, item, { afterStepId = null, be
     const temp = document.createElement('div');
     temp.innerHTML = rowHtml.trim();
     const newRow = temp.firstElementChild;
+    // A surgically inserted row can sit under a parent whose derived state
+    // just changed (or be mixed itself in future flows) — hydrate now.
+    hydrateChecklistMixedChecks(newRow);
     
     // Find insertion point: before/after specified step or at end
     const beforeRow = beforeStepId ? root.querySelector(`.step-row--display[data-step-id="${beforeStepId}"]`) : null;

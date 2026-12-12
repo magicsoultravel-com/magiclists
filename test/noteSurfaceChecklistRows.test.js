@@ -45,6 +45,27 @@ describe('checklist row · structure', () => {
         assert.equal(/class="step-check" checked/.test(row()), false);
     });
 
+    it('marks a mixed parent indeterminate-facing (data-mixed + aria + row class)', () => {
+        const html = row({}, { hasKids: true, isMixed: true });
+
+        assert.match(html, /step-row--mixed/);
+        assert.match(html, /data-mixed="true"/);
+        assert.match(html, /aria-checked="mixed"/);
+        assert.equal(/class="step-check"[^>]*\schecked(?=[\s>])/.test(html), false, 'mixed box is not checked');
+    });
+
+    it('keeps mixed marking on ghost parents without giving them a real checkbox', () => {
+        const html = row({ completed: false }, { isGhost: true, isMixed: true });
+
+        assert.match(html, /step-check--ghost step-check--mixed/);
+        assert.equal(/<input[^>]*step-check/.test(html), false, 'ghosts stay read-only');
+    });
+
+    it('does not mark ordinary open/done rows as mixed', () => {
+        assert.equal(/data-mixed/.test(row()), false);
+        assert.equal(/data-mixed/.test(row({ completed: true })), false);
+    });
+
     it('always renders the leading gutter and the actions column', () => {
         const html = row();
 

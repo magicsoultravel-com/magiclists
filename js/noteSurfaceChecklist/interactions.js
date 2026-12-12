@@ -1,12 +1,12 @@
 /** @module {"owns":"the delegated click/change/keydown handler behind a rendered checklist - checkbox toggles with done-section moves, copy, delete, indent/outdent, collapse, add-step and the Enter/arrow key paths", "related":["noteSurfaceChecklist.js","noteSurfaceChecklist/ops.js","noteSurfaceChecklist/collapse.js","noteSurfaceChecklist/targeting.js","dragdrop.js"]} */
 import { CARD_ICONS } from '../icons.js';
-import { getStepLevel, stepHasDescendants, indentChecklistSteps, outdentChecklistSteps, toggleStepCompletion, toggleGroupCompletion } from '../checklistSteps.js';
+import { getStepLevel, stepHasDescendants, indentChecklistSteps, outdentChecklistSteps, toggleStepCompletion, toggleGroupCompletion, reconcileChecklistCompletion, getStepCompletionState } from '../checklistSteps.js';
 import { stripRichText } from '../richText.js';
 import { syncItemBodyFromDom, commitInlineChecklistOp, flushDesktopAutoSave } from '../noteSurfaceMutations.js';
 import { handleInlineEditArrowNav } from '../noteSurfaceEditing.js';
 import { copyPlainTextToClipboard } from '../clipboard.js';
 import { getChecklistCollapsedKeys, toggleChecklistDoneSection, toggleChecklistExpandCollapseAll, clearChecklistGroupCollapsed, expandChecklistAncestorsForStep } from './collapse.js';
-import { setPendingChecklistFocus, syncFocusedStepTextToItem, insertChecklistStep, removeChecklistStepAndFocus, handleChecklistEnter, prepareInlineOpSnapshot } from './ops.js';
+import { setPendingChecklistFocus, syncFocusedStepTextToItem, insertChecklistStep, removeChecklistStepAndFocus, handleChecklistEnter, prepareInlineOpSnapshot, hydrateChecklistMixedChecks } from './ops.js';
 
 /**
  * Check if a target element is a checklist interaction element.
@@ -37,11 +37,19 @@ export function bindChecklistInteractions(root, item, {
     if (root.dataset.checklistInteractionsBound === item.id) return;
     root.dataset.checklistInteractionsBound = item.id;
 
+    // First paint of a freshly rendered body (board card, modal, popout):
+    // mixed parents need their native indeterminate property set at bind time.
+    // Full refreshes re-hydrate in refreshNoteBody after the outerHTML swap.
+    hydrateChecklistMixedChecks(root);
+
     // --- step checkbox (toggle completion) ---
     // Mutate the model only, then refresh() re-renders from it. Hand-moving DOM
     // rows broke for collapsed groups (hidden children have no row to move)
-    // and for whole-subtree unchecks. Parent toggles are symmetric: checking
-    // completes the subtree, unchecking brings the subtree back with it.
+    // and for whole-subtree unchecks. Completion is tri-state derived: an
+    // explicit parent toggle cascades the whole subtree, while a leaf toggle
+    // reconciles its ancestors in place (parent turns mixed/open when a child
+    // reopens, re-checks when the last open descendant closes) instead of
+    // orphaning the child out of the family.
     root.addEventListener('change', (e) => {
         const cb = e.target.closest('.step-check');
         if (!cb || !root.contains(cb)) return;
@@ -53,18 +61,25 @@ export function bindChecklistInteractions(root, item, {
         if (!step) return;
 
         const newCompleted = cb.checked;
-        const wasCompleted = step.completed;
-        if (wasCompleted === newCompleted) return;
+        const stepIdx = (item.steps || []).findIndex(s => s.id === stepId);
+        const hasDescendants = stepHasDescendants(item.steps, stepIdx);
+
+        // A mixed parent's stored flag is false (it renders on the active
+        // side), but its checkbox is indeterminate: clicking it fires
+        // checked=true, the "complete the whole family" cascade. Compare
+        // against the *derived* state so a mixed parent is never mistaken
+        // for already-in-the-target-state and early-returned.
+        const derivedCompleted = getStepCompletionState(item.steps, stepIdx) === 'done';
+        if (!cb.indeterminate && step.completed === newCompleted && derivedCompleted === newCompleted) return;
 
         // Snapshot before mutating so undo/persist see the prior state.
         const beforeItem = prepareInlineOpSnapshot(root, item, localOnly);
 
-        const stepIdx = (item.steps || []).findIndex(s => s.id === stepId);
-        const hasDescendants = stepHasDescendants(item.steps, stepIdx);
         if (hasDescendants) {
             toggleGroupCompletion(item.steps, stepId, newCompleted);
         } else {
             toggleStepCompletion(item.steps, stepId, newCompleted);
+            reconcileChecklistCompletion(item.steps, stepId);
         }
 
         if (!newCompleted && hasDescendants) {

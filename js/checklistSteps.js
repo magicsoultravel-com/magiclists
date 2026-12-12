@@ -222,6 +222,75 @@ export function stepHasDescendants(steps, index) {
     return false;
 }
 
+/**
+ * Derived tri-state completion for one step, computed from its descendants —
+ * never from the step's own stored flag (a parent's flag is the *result* of
+ * reconciliation, kept so partitioning can place it in the right section):
+ *   'done'  — leaf is completed, or every descendant is completed
+ *   'open'  — leaf is open, or no descendant is completed
+ *   'mixed' — some (not all) descendants are completed
+ */
+export function getStepCompletionState(steps, index) {
+    const list = steps || [];
+    const step = list[index];
+    if (!step) return 'open';
+    if (!stepHasDescendants(list, index)) return step.completed ? 'done' : 'open';
+    const descendants = collectStepSubtree(list, index).slice(1);
+    const doneCount = descendants.filter((s) => s.completed).length;
+    if (doneCount === 0) return 'open';
+    if (doneCount === descendants.length) return 'done';
+    return 'mixed';
+}
+
+/** Derived completion state for every step, keyed by step id. */
+export function computeChecklistCompletionStates(steps) {
+    const states = new Map();
+    (steps || []).forEach((step, index) => {
+        if (step?.id) states.set(step.id, getStepCompletionState(steps, index));
+    });
+    return states;
+}
+
+/**
+ * Reconcile stored `completed` flags with the derived tri-state rule: a parent
+ * is completed exactly when its whole subtree is completed. With a stepId,
+ * only that step's ancestor chain is walked (the path an individual toggle
+ * can affect); without one, the whole list is canonicalized bottom-up.
+ * Structure, levels and order are never touched — unchecking a child turns
+ * its ancestors open/mixed in place instead of orphaning the child.
+ * @returns {string[]} ids whose stored flag changed
+ */
+export function reconcileChecklistCompletion(steps, stepId = null) {
+    const list = steps || [];
+    const affected = [];
+    const syncParent = (index) => {
+        const step = list[index];
+        if (!step || !stepHasDescendants(list, index)) return;
+        const descendants = collectStepSubtree(list, index).slice(1);
+        const completed = descendants.every((s) => s.completed);
+        if (step.completed !== completed) {
+            step.completed = completed;
+            affected.push(step.id);
+        }
+    };
+
+    if (stepId) {
+        let idx = list.findIndex((s) => s?.id === stepId);
+        while (idx >= 0) {
+            idx = findStepParentIndex(list, idx);
+            if (idx < 0) break;
+            // Bottom-up matters when gap levels nest: the nearest ancestor is
+            // settled before the ones above it read its flag.
+            syncParent(idx);
+        }
+        return affected;
+    }
+
+    // Reverse order settles every descendant before its ancestors read them.
+    for (let i = list.length - 1; i >= 0; i--) syncParent(i);
+    return affected;
+}
+
 export function checklistHasIndentations(steps) {
     return (steps || []).some((step) => getStepLevel(step) > 0);
 }
@@ -744,10 +813,16 @@ export function moveChecklistStepBlock(steps, blockRootId, {
     const rootIdxFinal = reordered.findIndex((s) => s.id === blockRootId);
     const afterLevel = rootIdxFinal >= 0 ? getStepLevel(reordered[rootIdxFinal]) : beforeLevel;
 
+    // Landing under a new parent can change that parent's derived state (e.g.
+    // an open child dropped under a fully-done parent makes it mixed/open).
+    const completionChanged = reconcileChecklistCompletion(reordered, blockRootId).length > 0;
+
     refreshStepsPosition(reordered);
     return {
         steps: reordered,
         parentId: dropResult?.parentId || null,
-        levelChanged: beforeLevel !== afterLevel
+        // "Needs re-render" — either the indentation or a parent's completion
+        // state moved a row between sections.
+        levelChanged: beforeLevel !== afterLevel || completionChanged
     };
 }

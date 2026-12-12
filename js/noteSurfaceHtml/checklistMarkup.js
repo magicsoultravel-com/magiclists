@@ -5,7 +5,8 @@ import {
     partitionChecklistSteps,
     buildVisibleChecklistSteps,
     buildCompletedChecklistRows,
-    annotateChecklistTreeGuides
+    annotateChecklistTreeGuides,
+    computeChecklistCompletionStates
 } from '../checklistSteps.js';
 import {
     getChecklistCollapsedKeys,
@@ -16,6 +17,11 @@ import {
 export function buildExpandedChecklistHtml(item, canEdit, { richEdit = false } = {}) {
     const collapsedKeys = getChecklistCollapsedKeys();
     const { active, done } = partitionChecklistSteps(item.steps);
+    // Tri-state completion is derived from the full tree: a mixed parent
+    // (some descendants done) is stored open, renders here in Active with an
+    // indeterminate checkbox, while its done descendants group under a ghost
+    // in Completed below.
+    const completionStates = computeChecklistCompletionStates(item.steps);
     let html = '<div class="expanded-checklist">';
     html += buildChecklistExpandCollapseAllHtml(item);
 
@@ -26,6 +32,7 @@ export function buildExpandedChecklistHtml(item, canEdit, { richEdit = false } =
                 isCollapsed: !!collapsedKeys[row.collapseKey],
                 collapseKey: row.collapseKey,
                 isDoneSection: false,
+                isMixed: completionStates.get(row.step.id) === 'mixed',
                 treeGuides: row.treeGuides || [],
                 canEdit,
                 richEdit,
@@ -69,6 +76,7 @@ export function buildExpandedChecklistHtml(item, canEdit, { richEdit = false } =
                     collapseKey: row.collapseKey,
                     isDoneSection: true,
                     isGhost: row.isGhost,
+                    isMixed: completionStates.get(row.step.id) === 'mixed',
                     treeGuides: row.treeGuides || [],
                     canEdit,
                     richEdit,

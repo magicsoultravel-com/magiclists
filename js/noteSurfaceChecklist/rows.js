@@ -15,6 +15,7 @@ export function buildChecklistRowHtml(step, {
     collapseKey = '',
     isDoneSection = false,
     isGhost = false,
+    isMixed = false,
     treeGuides = [],
     canEdit = true,
     richEdit = false,
@@ -62,15 +63,19 @@ export function buildChecklistRowHtml(step, {
             return `<span class="step-tree-guide step-tree-guide--${role}" aria-hidden="true"></span>`;
         }).join('')}</span>`
         : '';
+    // Mixed parents (some, not all, descendants done) render the native
+    // indeterminate state. Indeterminate is a DOM property only — no HTML
+    // attribute exists — so hydration must set it from data-mixed="true"
+    // after insertion (see hydrateChecklistMixedChecks in ops.js).
     const stepCheckHtml = isGhost
-        ? '<span class="step-check step-check--ghost" aria-hidden="true"></span>'
-        : `<input type="checkbox" class="step-check" ${step.completed ? 'checked' : ''}>`;
+        ? `<span class="step-check step-check--ghost${isMixed ? ' step-check--mixed' : ''}" aria-hidden="true"></span>`
+        : `<input type="checkbox" class="step-check"${isMixed ? ' data-mixed="true" aria-checked="mixed"' : ''} ${step.completed ? 'checked' : ''}>`;
     // Ghosts intentionally omit data-step-id so DOM scanners keyed on step ids
     // (drag bounds, inline editing, DOM sync) skip them automatically.
     const stepIdAttr = isGhost ? '' : ` data-step-id="${step.id}"`;
     const ghostAttr = isGhost ? ' data-ghost-step="1"' : '';
     return `
-        <div class="step-row step-row--display${step.completed ? ' step-row--done' : ''}${isGhost ? ' step-row--ghost' : ''}"${stepIdAttr}${ghostAttr} data-level="${stepLevel}">
+        <div class="step-row step-row--display${step.completed ? ' step-row--done' : ''}${isGhost ? ' step-row--ghost' : ''}${isMixed ? ' step-row--mixed' : ''}"${stepIdAttr}${ghostAttr} data-level="${stepLevel}">
             <div class="step-row-leading">
                 ${dragHandle}
                 ${treeGutterHtml}
