@@ -19,7 +19,9 @@ import {
     patchSharedFieldsOntoDraft
 } from './noteFieldOwnership.js';
 import { getCardRenderContext } from './categories.js';
-import { bindNoteQuickActions, syncNoteMediaToggles } from './noteQuickActions.js';
+import { bindNoteQuickActions, syncNoteMediaToggles, syncNoteCardSurface } from './noteQuickActions.js';
+import { applyItemCardSurface } from './noteSurfaceHtml.js';
+import { normalizeCardSurface } from './themeSurfaces.js';
 import { NoteSurface } from './noteSurface.js';
 import { NotePopoutBridge } from './notePopoutBridge.js';
 import { UI } from './ui.js';
@@ -89,6 +91,9 @@ export const Editor = {
         // Media/canvas sync rebuilds the body sections only — repaint the tray
         // toggles too so the modal header and the board card never disagree.
         syncNoteMediaToggles(this.activeItem);
+        // cardSurface is Shared: a board-side pick must repaint this shell and
+        // its tray instead of leaving the tray-selected material invisible.
+        syncNoteCardSurface(this.activeItem);
         return true;
     },
 
@@ -348,6 +353,9 @@ export const Editor = {
             return cat ? [cat] : [];
         })();
         this.activeItem.backgroundColor = finalBgColor;
+        // Shared (live-authoritative), not modal-owned — but a modal tray pick
+        // writes the draft, so keep the draft canonical for the merge below.
+        this.activeItem.cardSurface = normalizeCardSurface(this.activeItem.cardSurface);
         this.activeItem.startDateTime = combineDateTime(
             document.getElementById('edit-start-date')?.value || '',
             document.getElementById('edit-start-time')?.value || ''
@@ -577,6 +585,11 @@ export const Editor = {
         const shell = this.mountZone?.querySelector('.editor-note-shell');
         if (shell) {
             applyCardTheme(shell, backgroundColor || '', { paintBackground: true });
+            // Colour alone never painted the per-note material in the modal:
+            // the tray could show "Ruled paper" selected on a flat shell. The
+            // CSS hook (#editor-overlay .editor-note-shell[data-card-surface])
+            // needs the attribute on this shell, from the draft's cardSurface.
+            applyItemCardSurface(shell, this.activeItem);
         }
     },
 

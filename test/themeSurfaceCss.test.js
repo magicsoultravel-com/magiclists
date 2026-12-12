@@ -73,6 +73,7 @@ describe('theme surface css · decoupling', () => {
     it('paints a per-note override straight from the card element', () => {
         assert.match(css, /\.mini-card\[data-card-surface\]:not\(\[data-card-surface="none"\]\)/);
         assert.match(css, /#editor-overlay \.editor-note-shell\[data-card-surface\]:not\(\[data-card-surface="none"\]\)/);
+        assert.match(css, /\[data-magic-focus-shell\]\[data-card-surface\]:not\(\[data-card-surface="none"\]\)/);
     });
 
     it('lets one note opt out of the app-wide material', () => {

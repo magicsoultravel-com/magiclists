@@ -114,13 +114,48 @@ describe('note card · theme edges', () => {
     });
 });
 
+describe('note card · per-note surface paint', () => {
+    it('sets data-card-surface from the item override', async () => {
+        const { applyItemCardSurface } = await import(MODULE);
+        const card = makeEl();
+
+        applyItemCardSurface(card, { cardSurface: 'casual' });
+
+        assert.equal(card.dataset.cardSurface, 'casual');
+    });
+
+    it('clears the attribute (and tokens) when the override is cleared', async () => {
+        const { applyItemCardSurface } = await import(MODULE);
+        const card = makeEl();
+        applyItemCardSurface(card, { cardSurface: 'wood' });
+        assert.equal(card.dataset.cardSurface, 'wood');
+
+        applyItemCardSurface(card, { cardSurface: '' });
+
+        assert.equal(card.dataset.cardSurface, undefined);
+        assert.deepEqual(card.removed, ['--card-surface-fg', '--card-surface-muted']);
+    });
+
+    it('paints modal and Focus shells through the same helper', async () => {
+        // Modal/Focus shells are plain elements here — same contract as a
+        // board card: attribute in, attribute out. (No DOM renderer needed.)
+        const { applyItemCardSurface } = await import(MODULE);
+        for (const shell of [makeEl(), makeEl()]) {
+            applyItemCardSurface(shell, { cardSurface: 'casual' });
+            assert.equal(shell.dataset.cardSurface, 'casual');
+            applyItemCardSurface(shell, { cardSurface: 'none' });
+            assert.equal(shell.dataset.cardSurface, 'none');
+        }
+    });
+});
+
 describe('note card · module boundary', () => {
     it('re-exports the card API by identity', async () => {
         const card = await import(MODULE);
         const facade = await import('../js/noteSurfaceHtml.js');
 
         for (const name of [
-            'applyItemCardTheme', 'applyCardCategoryBand', 'createCardComponent',
+            'applyItemCardTheme', 'applyItemCardSurface', 'applyCardCategoryBand', 'createCardComponent',
             'renderBoardEditorCard', 'refreshBoardChecklistBody', 'refreshBoardEditorCard',
             'refreshNoteBody'
         ]) {

@@ -686,7 +686,13 @@ export function setupCoreListeners(app) {
                     // tray is never rebuilt — repaint every surface's toggle from the item
                     // (the card strip only stays visible while a toggle is is-active).
                     import('../noteQuickActions.js')
-                        .then(({ syncNoteMediaToggles }) => syncNoteMediaToggles(current))
+                        .then(({ syncNoteMediaToggles, syncNoteCardSurface }) => {
+                            syncNoteMediaToggles(current);
+                            // Material picks also save skipRerender: repaint the
+                            // board card (and modal/Focus shells) from the item
+                            // instead of leaving the previous material showing.
+                            syncNoteCardSurface(current);
+                        })
                         .catch(() => {});
                     const c = document.getElementById('app-canvas');
                     if (c) {

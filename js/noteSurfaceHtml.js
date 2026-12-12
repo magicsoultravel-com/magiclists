@@ -38,6 +38,7 @@ export {
 
 export {
     applyItemCardTheme,
+    applyItemCardSurface,
     applyCardCategoryBand,
     createCardComponent,
     renderBoardEditorCard,

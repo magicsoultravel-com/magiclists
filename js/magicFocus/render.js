@@ -1,6 +1,6 @@
 /** @module {"owns":"painting the workspace - the header with its item picker and quick actions, the multi-pane work surface, and the ephemeral single-pane spawn view", "related":["magicFocus.js","magicFocus/panes.js","magicFocus/splitters.js","magicFocus/layout.js","magicFocus/model.js"]} */
 import { CARD_ICONS, ACTION_ICONS } from '../icons.js';
-import { buildNoteQuickActionsHtml, buildNoteTitleHtml } from '../noteSurfaceHtml.js';
+import { buildNoteQuickActionsHtml, buildNoteTitleHtml, applyItemCardSurface } from '../noteSurfaceHtml.js';
 import { bindNoteQuickActions } from '../noteQuickActions.js';
 import { NoteSurface } from '../noteSurface.js';
 import { applyCardTheme } from '../cardTheme.js';
@@ -22,6 +22,11 @@ export function applyNoteTheme(magicFocus, item) {
     if (!magicFocus.root) return;
     const color = item ? resolveNoteColor(item.backgroundColor) : '';
     applyCardTheme(magicFocus.root, color, { paintBackground: true });
+    // Per-note material: paint the header shell (the element carrying the
+    // attribute the themes.css Focus selectors key on), not just colour.
+    const shell = magicFocus.headerEl?.querySelector?.('[data-magic-focus-shell]')
+        || magicFocus.root.querySelector?.('[data-magic-focus-shell]');
+    if (shell) applyItemCardSurface(shell, item);
 }
 
 export function renderHeader(magicFocus, item) {
@@ -46,6 +51,8 @@ export function renderHeader(magicFocus, item) {
         </div>
     `;
     const shell = magicFocus.headerEl.querySelector('[data-magic-focus-shell]');
+    // applyNoteTheme ran before this shell existed — paint its material now.
+    if (shell) applyItemCardSurface(shell, item);
     const actionsRoot = magicFocus.headerEl.querySelector('[data-magic-focus-actions]');
     const cardActions = actionsRoot?.querySelector('.card-actions');
     if (cardActions) {

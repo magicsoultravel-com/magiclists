@@ -739,6 +739,7 @@ html[data-has-card-surface="1"] .calendar-hour-note,
 .mini-card[data-card-surface]:not([data-card-surface="none"]),
 .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-shell,
 #editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]),
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]),
 .calendar-note-item[data-card-surface]:not([data-card-surface="none"]),
 .calendar-hour-note[data-card-surface]:not([data-card-surface="none"]) {
     background-image: var(--card-surface-image, none) !important;
@@ -758,12 +759,21 @@ html[data-has-card-surface="1"] .mini-card .step-text,
 html[data-has-card-surface="1"] #editor-overlay .mini-card-title,
 html[data-has-card-surface="1"] #editor-overlay .step-text,
 html[data-has-card-surface="1"] #editor-overlay .card-content-preview,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .mini-card-title,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .step-text,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .card-content-preview,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .step-text,
 .mini-card[data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
 .mini-card[data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
-.mini-card[data-card-surface]:not([data-card-surface="none"]) .step-text {
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .step-text,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .step-text,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .mini-card-title,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .card-content-preview,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .step-text {
     color: var(--card-surface-fg, var(--card-fg, inherit)) !important;
 }
 
@@ -773,12 +783,21 @@ html[data-has-card-surface="1"] .mini-card .editor-note-lines,
 html[data-has-card-surface="1"] #editor-overlay .category-name,
 html[data-has-card-surface="1"] #editor-overlay .editor-created-date,
 html[data-has-card-surface="1"] #editor-overlay .editor-note-lines,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .category-name,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .editor-created-date,
+html[data-has-card-surface="1"] [data-magic-focus-shell] .editor-note-lines,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .category-name,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
 html:not([data-has-card-surface="1"]) .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines,
 .mini-card[data-card-surface]:not([data-card-surface="none"]) .category-name,
 .mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
-.mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines {
+.mini-card[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .category-name,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
+#editor-overlay .editor-note-shell[data-card-surface]:not([data-card-surface="none"]) .editor-note-lines,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .category-name,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .editor-created-date,
+[data-magic-focus-shell][data-card-surface]:not([data-card-surface="none"]) .editor-note-lines {
     color: var(--card-surface-muted, var(--card-muted, inherit)) !important;
 }
 

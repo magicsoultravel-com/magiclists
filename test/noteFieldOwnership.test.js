@@ -20,6 +20,7 @@ describe('noteFieldOwnership contract', () => {
         assert.ok(MODAL_OWNED_FIELDS.includes('content'));
         assert.ok(SHARED_FIELDS.includes('attachments'));
         assert.ok(SHARED_FIELDS.includes('canvas'));
+        assert.ok(SHARED_FIELDS.includes('cardSurface'), 'per-note material is live-authoritative');
         assert.ok(SHARED_FIELDS.includes('canvasShowNoteContent'));
         assert.ok(SHARED_FIELDS.includes('canvasShowNoteChecklist'));
         assert.ok(SHARED_FIELDS.includes('canvasShowNotePlannerTable'));
@@ -109,6 +110,27 @@ describe('noteFieldOwnership contract', () => {
         assert.deepEqual(draft.canvas, live.canvas);
         draft.canvas.pages[0].images.push({ mediaId: 'other' });
         assert.equal(live.canvas.pages[0].images.length, 1);
+    });
+
+    it('cardSurface follows live state, never a stale modal draft', () => {
+        const live = { id: 'n1', cardSurface: 'casual' };
+        const draft = { id: 'n1', cardSurface: 'wood' };
+
+        // Draft patch: live wins (a board pick repaints the open modal).
+        assert.equal(patchSharedFieldsOntoDraft(draft, live), true);
+        assert.equal(draft.cardSurface, 'casual');
+
+        // Clearing on live ('' = theme default) must clear the draft too.
+        assert.equal(patchSharedFieldsOntoDraft(draft, { id: 'n1', cardSurface: '' }), true);
+        assert.equal(draft.cardSurface, '');
+
+        // Merge: modal-owned overlay must not resurrect a superseded pick.
+        const merged = mergeModalOwnedOntoLive(
+            { id: 'n1', cardSurface: '' },
+            { id: 'n1', cardSurface: 'wood', title: 'T', steps: [] }
+        );
+        assert.equal(merged.cardSurface, '');
+        assert.equal(sharedFieldsDiffer({ cardSurface: 'wood' }, { cardSurface: '' }), true);
     });
 
     it('sharedFieldsDiffer detects canvas changes', () => {

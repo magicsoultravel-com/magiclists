@@ -7,6 +7,7 @@ import { DesktopManager } from './desktopManager.js';
 import { createEmptyDocument, migrateDocument } from './canvasDocument.js';
 import { noteCanvasHasContent } from './noteFieldOwnership.js';
 import { plannerHasContent } from './planner.js';
+import { normalizeCardSurface } from './themeSurfaces.js';
 
 export function deriveNoteTitle({ title = '', content = '', steps = [], sheet = null, noteTemplate = '' } = {}) {
     const trimmedTitle = stripRichText(title).trim();
@@ -137,6 +138,9 @@ export function createDefaultNote({ startDateTime, ...overrides } = {}) {
         status: 'active',
         categories: [],
         backgroundColor: '',
+        // Per-note background material override: '' = follow the app default,
+        // 'none' = flat, otherwise a card material id (js/themeSurfaces.js).
+        cardSurface: '',
         startDateTime: startDateTime || defaultStartDateTimeNow(),
         endDateTime: '',
         isRecurring: false,
@@ -261,6 +265,10 @@ export function normalizeItemForSave(item, { preserveEmptySteps = false } = {}) 
         type: steps.length > 0 ? 'checklist' : 'note',
         title,
         startDateTime,
+        // Always emit the canonical override ('' when inheriting) so clearing
+        // a pick survives the spread/Object.assign merges in api.saveItem and
+        // the app mutation listener, which never remove an absent key.
+        cardSurface: normalizeCardSurface(item.cardSurface),
         tileSize: normalizeTileSize(item.tileSize)
     };
 }

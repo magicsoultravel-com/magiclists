@@ -28,6 +28,7 @@ export const MODAL_OWNED_FIELDS = Object.freeze([
  * @type {readonly string[]}
  */
 export const SHARED_FIELDS = Object.freeze([
+    'cardSurface',
     'attachments',
     'canvas',
     'canvasHidden',

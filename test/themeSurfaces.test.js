@@ -269,4 +269,20 @@ describe('theme surfaces · per-note overrides', () => {
         setSurface('card', 'parchment', { silent: true });
         assert.equal(resolveCardSurface(''), 'parchment');
     });
+
+    it('normalizeItemForSave always emits the canonical override so a clear sticks', async () => {
+        // The picker used to `delete it.cardSurface`; save merges
+        // ({...stored, ...payload} / Object.assign) never remove an absent
+        // key, so the old material resurrected after a hard refresh.
+        const { normalizeItemForSave, createDefaultNote } = await import('../js/noteModel.js');
+        const base = { id: 'n1', title: 'T', content: 'body', steps: [] };
+
+        assert.equal(normalizeItemForSave({ ...base, cardSurface: 'casual' }).cardSurface, 'casual');
+        assert.equal(normalizeItemForSave({ ...base, cardSurface: 'none' }).cardSurface, 'none');
+        assert.equal('cardSurface' in normalizeItemForSave({ ...base, cardSurface: 'wood' }), true);
+        assert.equal(normalizeItemForSave({ ...base }).cardSurface, '');
+        assert.equal(normalizeItemForSave({ ...base, cardSurface: 'not-real' }).cardSurface, '');
+        assert.equal('cardSurface' in createDefaultNote(), true);
+        assert.equal(createDefaultNote().cardSurface, '');
+    });
 });

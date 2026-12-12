@@ -9,6 +9,10 @@ before touching anything under `js/note*`, `js/sheet.js`, `js/planner*.js`, or `
 migration live in `js/noteFieldOwnership.js`. Renderers never invent fields — if a field is not in
 the model it does not exist.
 
+| field | values | ownership | painted by |
+| --- | --- | --- | --- |
+| `cardSurface` | `''` (theme default) · `'none'` (flat) · card material id (`js/themeSurfaces.js`) | shared (live-authoritative, `SHARED_FIELDS`) | `applyItemCardSurface` on board card, modal shell and focus shell; tray in `js/noteQuickActions.js` |
+
 ## Templates
 
 `resolveNoteTemplate(item)` in `js/sheet.js` returns exactly one of:

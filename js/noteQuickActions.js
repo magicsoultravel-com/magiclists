@@ -4,7 +4,7 @@ import { copyPlainTextToClipboard } from './clipboard.js';
 import { itemToPlainCopyText, itemToTxtExportText, sortItemsForTxtExport } from './noteBodyConversion.js';
 import { CARD_ICONS, ACTION_ICONS } from './icons.js';
 import { NoteSurface } from './noteSurface.js';
-import { applyItemCardTheme, applyCardCategoryBand } from './noteSurfaceHtml.js';
+import { applyItemCardTheme, applyItemCardSurface, applyCardCategoryBand } from './noteSurfaceHtml.js';
 import { getCardRenderContext, readStoredCategories } from './categories.js';
 import { isDesktopCard } from './ui.js';
 import { BoardOperations } from './boardOperations.js';
@@ -187,6 +187,43 @@ function paintPlannerButton(btn, item) {
  *
  * @param {object} item
  */
+/**
+ * Repaint the background-material override for one note on every mounted
+ * surface (board card, modal shell, Focus shell, popout) plus every tray
+ * button. The pick saves with `skipRerender: true`, so sibling surfaces are
+ * never rebuilt — patching only the clicked button left the modal showing
+ * the tray's selected material on a flat shell, and the board card showing
+ * the previous material after a modal pick. Mirrors syncNoteMediaToggles.
+ *
+ * @param {object} item
+ */
+export function syncNoteCardSurface(item) {
+    if (!item?.id || typeof document === 'undefined') return;
+    const scope = document;
+    let modalOwnsNote = false;
+    for (const btn of scope.querySelectorAll('.card-act--surface')) {
+        if (btn?.dataset?.noteId !== item.id) continue;
+        syncSurfaceButton(btn, item.cardSurface || '');
+        if (btn.closest?.('#editor-overlay')) modalOwnsNote = true;
+    }
+    for (const card of scope.querySelectorAll('.mini-card[data-id]')) {
+        if (card.dataset?.id !== item.id) continue;
+        applyItemCardSurface(card, item);
+    }
+    // The modal tray lives in its own toolbar mount, outside the shell, so
+    // shell ownership is decided by the tray buttons synced above.
+    if (modalOwnsNote) {
+        for (const shell of scope.querySelectorAll('#editor-overlay .editor-note-shell')) {
+            applyItemCardSurface(shell, item);
+        }
+    }
+    for (const shell of scope.querySelectorAll('[data-magic-focus-shell]')) {
+        const trayBtn = shell.querySelector?.('.card-act--surface');
+        if (trayBtn?.dataset?.noteId !== item.id) continue;
+        applyItemCardSurface(shell, item);
+    }
+}
+
 export function syncNoteMediaToggles(item) {
     if (!item?.id || typeof document === 'undefined') return;
     const scope = document;
@@ -405,12 +442,15 @@ function wireSharedActions(buttons, item, { ui, surface, card, editor } = {}) {
             value: item.cardSurface || '',
             onSelect: (surfaceId) => {
                 NoteSurface.mutateItem(item, (it) => {
-                    if (surfaceId) it.cardSurface = surfaceId;
-                    else delete it.cardSurface;
+                    // Always assign (including ''): normalizeItemForSave emits
+                    // the canonical value, and deleted keys never clear the
+                    // stored pick through the spread merges on save.
+                    it.cardSurface = normalizeCardSurface(surfaceId);
                 }, { preserveView: true, skipRerender: true });
-                syncSurfaceButton(surfaceBtn, item.cardSurface || '');
+                syncNoteCardSurface(item);
                 if (card) applyItemCardTheme(card, item);
                 if (surface === 'focus') editor?.applyNoteTheme?.();
+                if (surface === 'modal' || surface === 'popout') editor?.syncEditorTheme?.();
             }
         });
     }, { commit: boardCommit || modalCommit });
