@@ -83,6 +83,11 @@ export function mountFloatChrome(el, options = {}) {
 /**
  * Bind 8-axis pointer resize on .ff-resize handles inside el.
  */
+/** Raw viewport-space delta; zoom surfaces pass their own scaled variant. */
+function defaultPointerDelta(clientX, clientY, startX, startY) {
+    return { dx: clientX - startX, dy: clientY - startY };
+}
+
 export function bindFloatResize(el, options = {}) {
     const {
         mins = { w: 120, h: 80 },
@@ -91,7 +96,7 @@ export function bindFloatResize(el, options = {}) {
         onEnd,
         onResize,
         getBounds,
-        pointerDelta,
+        pointerDelta = defaultPointerDelta,
         clampPosition,
         draggingClass = 'is-freeform-resizing',
         onBringToFront

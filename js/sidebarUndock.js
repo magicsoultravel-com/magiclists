@@ -156,6 +156,7 @@ export function initSidebarUndock(config) {
                 h: Math.max(UNDOCK_MIN_H, resize.minH || 0)
             },
             getBounds: viewportBounds,
+            pointerDelta: (cx, cy, sx, sy) => ({ dx: cx - sx, dy: cy - sy }),
             enabled: isUndocked,
             draggingClass: SIDEBAR_MODULE_RESIZING,
             onBringToFront: () => raiseDesktopElement(root),

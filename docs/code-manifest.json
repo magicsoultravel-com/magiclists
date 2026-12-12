@@ -403,6 +403,7 @@
     "test/fileCabinetShutSync.test.js",
     "test/fileCabinetTransfer.test.js",
     "test/floatPanelResizeCss.test.js",
+    "test/floatResizeDelta.test.js",
     "test/flowchart.test.js",
     "test/flowchartEditLabel.test.js",
     "test/flowchartLabelLayout.test.js",

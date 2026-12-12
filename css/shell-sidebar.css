@@ -578,22 +578,22 @@ body.is-editor-modal-open .side-panel {
 .sidebar-module--undocked .ff-resize-s {
     left: 6px;
     right: 6px;
-    height: 5px;
+    height: 8px;
 }
 
 .sidebar-module--undocked .ff-resize-e,
 .sidebar-module--undocked .ff-resize-w {
     top: 6px;
     bottom: 6px;
-    width: 5px;
+    width: 8px;
 }
 
 .sidebar-module--undocked .ff-resize-nw,
 .sidebar-module--undocked .ff-resize-ne,
 .sidebar-module--undocked .ff-resize-sw,
 .sidebar-module--undocked .ff-resize-se {
-    width: 10px;
-    height: 10px;
+    width: 14px;
+    height: 14px;
 }
 
 .sidebar-module--undocked .ff-resize-n { top: 0; cursor: n-resize; }
@@ -608,6 +608,19 @@ body.is-editor-modal-open .side-panel {
 .sidebar-module--undocked:hover .ff-resize,
 .sidebar-module--undocked.is-resizing .ff-resize {
     background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Persistent SE grip: resize must be discoverable without hunting for a
+   transparent strip. Mirrors the clock SE handle chrome. */
+.sidebar-module--undocked .ff-resize-se {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-module--undocked:hover .ff-resize-se,
+.sidebar-module--undocked.is-resizing .ff-resize-se {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 /* Clock keeps its bespoke SE handle (scale policy, js/sidebarModules.js);
