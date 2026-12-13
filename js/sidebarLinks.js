@@ -16,6 +16,9 @@ import {
 import {
     LINKS_CHANGED_EVENT,
     LINKS_PINNED_IDS_KEY,
+    LINKS_QUICK_MONO_CHANGED_EVENT,
+    LINKS_QUICK_MONO_KEY,
+    readLinkQuickMono,
     readLinks,
     readPinnedLinkIds
 } from './linksStore.js';
@@ -257,8 +260,12 @@ function bindEvents() {
         SidebarLinks.refresh();
     });
 
+    window.addEventListener(LINKS_QUICK_MONO_CHANGED_EVENT, () => {
+        SidebarLinks.refreshQuick();
+    });
+
     window.addEventListener('storage', (e) => {
-        if (e.key === LINKS_PINNED_IDS_KEY) {
+        if (e.key === LINKS_PINNED_IDS_KEY || e.key === LINKS_QUICK_MONO_KEY) {
             SidebarLinks.refreshQuick();
             return;
         }
@@ -295,6 +302,7 @@ export const SidebarLinks = {
     /** Collapsed-header slots: pinned links only; empty slots render nothing. */
     refreshQuick() {
         if (!quick) return;
+        if (root) root.dataset.linksQuickMono = readLinkQuickMono() ? 'true' : 'false';
         if (!isSidebarModuleEnabled('links')) {
             quick.innerHTML = '';
             return;

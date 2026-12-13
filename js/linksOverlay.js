@@ -1,5 +1,5 @@
 /**
- * @module {"owns":"Links manager floating panel: folders, add/edit/delete, drag reorder/move, favicon refresh, tile/list views, opt-in thum.io screenshots, collapsed-header pin slots","related":["linksStore.js","linksModel.js","sidebarLinks.js","desktopFloatChrome.js"],"events":["links:changed","links:previews_changed","links:manage_requested"]}
+ * @module {"owns":"Links manager floating panel: folders, add/edit/delete, drag reorder/move, favicon refresh, tile/list views, opt-in thum.io screenshots, collapsed-header pin slots and quick-icon mono toggle","related":["linksStore.js","linksModel.js","sidebarLinks.js","desktopFloatChrome.js"],"events":["links:changed","links:previews_changed","links:quick_mono_changed","links:manage_requested"]}
  */
 import { escapeAttr, escapeHTML } from './domEscape.js';
 import { ACTION_ICONS, CARD_ICONS, FORMAT_ICONS } from './icons.js';
@@ -27,12 +27,15 @@ import {
     LINKS_PINNED_LIMIT,
     LINKS_PREVIEWS_CHANGED_EVENT,
     LINKS_PREVIEW_IDS_KEY,
+    LINKS_QUICK_MONO_CHANGED_EVENT,
+    LINKS_QUICK_MONO_KEY,
     LINKS_STORAGE_KEY,
     addLink,
     clearAllLinks,
     createFolder,
     isLinkPinned,
     moveLinkToFolder,
+    readLinkQuickMono,
     readLinks,
     readPinnedLinkIds,
     readPreviewIds,
@@ -42,7 +45,8 @@ import {
     reorderLinks,
     setLinkPinned,
     setLinkPreviewEnabled,
-    updateLink
+    updateLink,
+    writeLinkQuickMono
 } from './linksStore.js';
 
 const PANEL_STORAGE_KEY = 'matrix_links_panel';
@@ -395,6 +399,19 @@ function syncViewChrome() {
     btn.classList.toggle('is-tiles', currentView !== 'list');
 }
 
+function syncQuickMonoChrome() {
+    if (!panel) return;
+    const btn = panel.querySelector('[data-links-quick-mono-toggle]');
+    if (!btn) return;
+    const enabled = readLinkQuickMono();
+    btn.innerHTML = ACTION_ICONS.monoCircle || '';
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    btn.classList.toggle('is-active', enabled);
+    const label = 'Monochrome collapsed quick icons';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+}
+
 function buildFolderTileHtml(folder, linkCount) {
     const name = escapeHTML(folder.name);
     const count = `${linkCount} link${linkCount === 1 ? '' : 's'}`;
@@ -654,7 +671,14 @@ export const LinksOverlay = {
         window.addEventListener(LINKS_PREVIEWS_CHANGED_EVENT, () => {
             if (this.isOpen()) this.refresh();
         });
+        window.addEventListener(LINKS_QUICK_MONO_CHANGED_EVENT, () => {
+            syncQuickMonoChrome();
+        });
         window.addEventListener('storage', (e) => {
+            if (e.key === LINKS_QUICK_MONO_KEY) {
+                syncQuickMonoChrome();
+                return;
+            }
             if (e.key === VIEW_STORAGE_KEY) {
                 currentView = loadView();
                 if (this.isOpen()) this.refresh();
@@ -702,11 +726,15 @@ export const LinksOverlay = {
                     </label>
                     <button type="button" class="card-act links-panel__view-toggle" data-links-view-toggle
                         title="Switch to list view" aria-label="Switch to list view"></button>
+                    <button type="button" class="card-act links-panel__view-toggle" data-links-quick-mono-toggle
+                        title="Monochrome collapsed quick icons" aria-label="Monochrome collapsed quick icons"
+                        aria-pressed="false"></button>
                 </div>`;
         }
         const sortSelect = panel.querySelector('[data-links-sort]');
         if (sortSelect) sortSelect.value = currentSort;
         syncViewChrome();
+        syncQuickMonoChrome();
 
         const drag = panel.querySelector('[data-links-drag]');
         if (drag) drag.innerHTML = CARD_ICONS.drag;
@@ -751,6 +779,15 @@ export const LinksOverlay = {
             saveView(currentView === 'list' ? 'tiles' : 'list');
             syncViewChrome();
             this.refresh();
+        });
+
+        panel.querySelector('[data-links-quick-mono-toggle]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!writeLinkQuickMono(!readLinkQuickMono())) {
+                showAppToast('Could not update quick icon style');
+                return;
+            }
+            syncQuickMonoChrome();
         });
 
         panel.querySelector('[data-links-clear]')?.addEventListener('click', () => {
@@ -918,6 +955,7 @@ export const LinksOverlay = {
         const newFolderBtn = panel.querySelector('[data-links-new-folder]');
         if (newFolderBtn) newFolderBtn.hidden = !!currentFolder;
         syncViewChrome();
+        syncQuickMonoChrome();
 
         const grid = panel.querySelector('[data-links-grid]');
         if (grid) {

@@ -13,7 +13,7 @@ same three parts, and no manager gets a fourth shape.
 | --- | --- | --- | --- | --- |
 | media library | `js/mediaLibrary.js`, `js/mediaMetadata.js`, `js/mediaTransform.js` | `js/mediaLibraryOverlay.js`, staging via `js/mediaStagingDialog.js` | IndexedDB blobs via `js/storage/indexedDbMediaStore.js` | stable |
 | categories | `js/categories.js` (`DEFAULT_CATEGORIES`) | `js/categoriesOverlay.js` | on items + settings keys, via `js/api.js` | locked |
-| links library | `js/linksModel.js` + `js/linksStore.js` | `js/linksOverlay.js`, sidebar `js/sidebarLinks.js` | `localStorage` owned by `js/linksStore.js`; up to 4 device-local collapsed-header pins (`matrix_links_pinned_ids`) | stable |
+| links library | `js/linksModel.js` + `js/linksStore.js` | `js/linksOverlay.js`, sidebar `js/sidebarLinks.js` | `localStorage` owned by `js/linksStore.js`; up to 4 device-local collapsed-header pins (`matrix_links_pinned_ids`); device-local muted-monochrome collapsed quick icons (`matrix_links_quick_mono`) | stable |
 | backup & transfer | `js/backup.js`, `js/checkpointBundle.js` | `js/exportImportOverlay.js`, parts in `js/checkpointPartsUi.js` | files on disk | stable |
 | cloud backup | `js/cloudBackup.js` + `js/cloud/` providers | inside `js/exportImportOverlay.js` | MEGA / local folder | in flux |
 | scheduled backups | `js/scheduledBackup.js` | inside `js/exportImportOverlay.js` | timer + auto-export | stable |

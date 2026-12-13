@@ -64,7 +64,7 @@ globalThis.window = {
     dispatchEvent: () => true
 };
 
-const { writeLinksPayload, setLinkPinned, readPinnedLinkIds, removeLink } = await import('../js/linksStore.js');
+const { writeLinksPayload, setLinkPinned, readPinnedLinkIds, removeLink, writeLinkQuickMono, LINKS_QUICK_MONO_KEY } = await import('../js/linksStore.js');
 const { SidebarLinks } = await import('../js/sidebarLinks.js');
 
 function makeLinks(count, prefix, folderId = null) {
@@ -267,5 +267,27 @@ describe('sidebarLinks · folders', () => {
         SidebarLinks.refresh();
         assert.equal(quick.innerHTML.includes('link_cap_1'), false);
         assert.match(quick.innerHTML, /link_cap_0/);
+    });
+
+    it('reflects the quick-icon mono pref on the root dataset', () => {
+        writeLinksPayload({
+            version: 2,
+            updatedAt: 1,
+            folders: [],
+            links: makeLinks(2, 'qm')
+        });
+        assert.equal(setLinkPinned('link_qm_0', true).ok, true);
+
+        SidebarLinks.init();
+        assert.equal(root.dataset.linksQuickMono, 'false');
+
+        assert.equal(writeLinkQuickMono(true), true);
+        SidebarLinks.refreshQuick();
+        assert.equal(root.dataset.linksQuickMono, 'true');
+        assert.match(quick.innerHTML, /sidebar-links__quick-link/);
+
+        localStorage.setItem(LINKS_QUICK_MONO_KEY, 'false');
+        SidebarLinks.refreshQuick();
+        assert.equal(root.dataset.linksQuickMono, 'false');
     });
 });

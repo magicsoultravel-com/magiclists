@@ -1,5 +1,5 @@
 /**
- * @module {"owns":"links localStorage CRUD, folder CRUD/moves, scoped manual reorder, dedup rejection, device-local preview ids and collapsed-header pinned slots, link change events","related":["linksModel.js","backup.js","sync.js","sidebarLinks.js","linksOverlay.js"],"events":["links:changed","links:previews_changed"]}
+ * @module {"owns":"links localStorage CRUD, folder CRUD/moves, scoped manual reorder, dedup rejection, device-local preview ids, collapsed-header pinned slots and quick-icon mono pref, link change events","related":["linksModel.js","backup.js","sync.js","sidebarLinks.js","linksOverlay.js"],"events":["links:changed","links:previews_changed","links:quick_mono_changed"]}
  */
 import {
     LINKS_SCHEMA_VERSION,
@@ -20,8 +20,11 @@ export const LINKS_PREVIEW_IDS_KEY = 'matrix_links_preview_ids';
 export const LINKS_PINNED_IDS_KEY = 'matrix_links_pinned_ids';
 /** Maximum collapsed-header quick slots. */
 export const LINKS_PINNED_LIMIT = 4;
+/** Collapsed-header quick icons in muted monochrome are per device: never synced or backed up. */
+export const LINKS_QUICK_MONO_KEY = 'matrix_links_quick_mono';
 export const LINKS_CHANGED_EVENT = 'links:changed';
 export const LINKS_PREVIEWS_CHANGED_EVENT = 'links:previews_changed';
+export const LINKS_QUICK_MONO_CHANGED_EVENT = 'links:quick_mono_changed';
 
 function emit(name, detail) {
     if (typeof window === 'undefined' || !window.dispatchEvent) return;
@@ -655,6 +658,37 @@ export function pruneLinkPreviewIds(validIds) {
     const next = current.filter((id) => valid.has(id));
     if (next.length === current.length) return false;
     return writePreviewIds(next);
+}
+
+/**
+ * Device-local muted-monochrome rendering for collapsed-header quick icons.
+ * Only the exact stored 'true' enables it, so anything malformed reads as off.
+ * @returns {boolean}
+ */
+export function readLinkQuickMono() {
+    try {
+        return localStorage.getItem(LINKS_QUICK_MONO_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Persist the quick-icon mono preference. Write failures are non-fatal and
+ * unchanged values do not emit, matching the preview opt-in behaviour.
+ * @param {boolean} enabled
+ * @returns {boolean} true when accepted
+ */
+export function writeLinkQuickMono(enabled) {
+    const next = !!enabled;
+    if (readLinkQuickMono() === next) return true;
+    try {
+        localStorage.setItem(LINKS_QUICK_MONO_KEY, next ? 'true' : 'false');
+    } catch {
+        return false;
+    }
+    emit(LINKS_QUICK_MONO_CHANGED_EVENT, { enabled: next });
+    return true;
 }
 
 /** Clear every screenshot opt-in on this device. */

@@ -131,6 +131,12 @@
     background: color-mix(in srgb, var(--text-main, #eee) 12%, transparent);
 }
 
+.links-panel__view-toggle[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent, #3b82f6) 48%, transparent);
+    background: color-mix(in srgb, var(--accent, #3b82f6) 16%, transparent);
+    color: var(--text-main, #eee);
+}
+
 .links-panel__sort-label {
     color: var(--text-muted);
     font-size: calc(0.55rem * var(--note-font-scale, 1));

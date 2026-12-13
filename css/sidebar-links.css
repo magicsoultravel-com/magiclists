@@ -72,6 +72,19 @@
     border-radius: 5px;
 }
 
+/* Optional muted monochrome for collapsed-header quick icons: luminance is
+   kept so internal contours survive, just grey and dimmed like UI icons. */
+.sidebar-links[data-links-quick-mono="true"] .sidebar-links__quick-link .link-thumb__favicon {
+    filter: grayscale(1) brightness(0.82) contrast(1.03);
+    opacity: 0.72;
+}
+
+.sidebar-links[data-links-quick-mono="true"] .sidebar-links__quick-link:hover .link-thumb__favicon,
+.sidebar-links[data-links-quick-mono="true"] .sidebar-links__quick-link:focus-visible .link-thumb__favicon {
+    filter: grayscale(1) brightness(0.95) contrast(1.03);
+    opacity: 0.9;
+}
+
 .sidebar-links__quick-link:focus-visible {
     outline: 1px solid color-mix(in srgb, var(--accent, #3b82f6) 60%, transparent);
     outline-offset: 1px;

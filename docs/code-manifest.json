@@ -414,6 +414,7 @@
     "test/indexedDbStore.test.js",
     "test/lassoGeometry.test.js",
     "test/linksModel.test.js",
+    "test/linksQuickMonoCss.test.js",
     "test/linksStore.test.js",
     "test/magicFocusEditing.test.js",
     "test/magicFocusFacade.test.js",

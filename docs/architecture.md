@@ -39,7 +39,7 @@ header's `events` array so they show up in the map. The high-traffic channels:
 | `tools:desktop_bounds_changed`, `tools:request_close` | `js/toolsManager.js` | panels, sidebar |
 | `sidebar:width_changed`, `sidebar:modules_changed` | sidebar modules | `js/ui.js`, `js/shellResize.js` |
 | `category:*` | `js/categories.js` | board, sidebar, file cabinet |
-| `links:changed`, `links:previews_changed` | `js/linksStore.js` | `js/linksOverlay.js`, sidebar |
+| `links:changed`, `links:previews_changed`, `links:quick_mono_changed` | `js/linksStore.js` | `js/linksOverlay.js`, sidebar |
 | `calendar:add_note`, `calendar:items_changed` | tool `calendar` | `js/app.js` → note creation |
 
 ## Invariants

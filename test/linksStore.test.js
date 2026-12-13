@@ -35,6 +35,7 @@ globalThis.window = {
 
 const {
     LINKS_PREVIEW_IDS_KEY,
+    LINKS_QUICK_MONO_KEY,
     LINKS_STORAGE_KEY,
     addLink,
     applyLinksBackupSection,
@@ -44,6 +45,7 @@ const {
     isLinkPreviewEnabled,
     moveLinkToFolder,
     pruneLinkPreviewIds,
+    readLinkQuickMono,
     readLinks,
     readPreviewIds,
     removeFolder,
@@ -53,6 +55,7 @@ const {
     reorderLinks,
     setLinkPreviewEnabled,
     updateLink,
+    writeLinkQuickMono,
     writeLinksPayload,
     writePreviewIds
 } = await import('../js/linksStore.js');
@@ -369,6 +372,39 @@ describe('linksStore · device-local preview opt-ins', () => {
         clearLinkPreviewIds();
         assert.deepEqual(readPreviewIds(), []);
         assert.equal(localStorage.getItem(LINKS_PREVIEW_IDS_KEY), null);
+    });
+});
+
+describe('linksStore · device-local quick-icon mono pref', () => {
+    beforeEach(() => {
+        memory.clear();
+        events.length = 0;
+    });
+
+    it('defaults off, round-trips on/off and emits only on change', () => {
+        assert.equal(readLinkQuickMono(), false);
+
+        assert.equal(writeLinkQuickMono(true), true);
+        assert.equal(readLinkQuickMono(), true);
+        assert.equal(localStorage.getItem(LINKS_QUICK_MONO_KEY), 'true');
+        assert.equal(events.at(-1).type, 'links:quick_mono_changed');
+        assert.deepEqual(events.at(-1).detail, { enabled: true });
+
+        const eventCount = events.length;
+        assert.equal(writeLinkQuickMono(true), true);
+        assert.equal(events.length, eventCount);
+
+        assert.equal(writeLinkQuickMono(false), true);
+        assert.equal(readLinkQuickMono(), false);
+        assert.equal(localStorage.getItem(LINKS_QUICK_MONO_KEY), 'false');
+        assert.deepEqual(events.at(-1).detail, { enabled: false });
+    });
+
+    it('treats malformed stored values as off', () => {
+        for (const value of ['yes', '1', 'TRUE', '']) {
+            localStorage.setItem(LINKS_QUICK_MONO_KEY, value);
+            assert.equal(readLinkQuickMono(), false);
+        }
     });
 });
 
