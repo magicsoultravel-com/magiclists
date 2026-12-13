@@ -488,6 +488,7 @@
     "test/uiSpatialGeometry.test.js",
     "test/uiSpatialStorage.test.js",
     "test/uiTransitions.test.js",
-    "test/undo.test.js"
+    "test/undo.test.js",
+    "test/viewportCapture.test.js"
   ]
 }
