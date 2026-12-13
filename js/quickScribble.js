@@ -1,7 +1,9 @@
-/** @module {"owns":"site-wide freeze scribble overlay — draw / ink-visible / off", "related":["scribbleInk.js","noteAttachmentsUi.js","canvasBrushes.js","app.js","viewportCapture.js"]} */
+/** @module {"owns":"site-wide freeze scribble overlay — draw / ink-visible / off, armed crop rect for copy", "related":["scribbleInk.js","noteAttachmentsUi.js","canvasBrushes.js","app.js","viewportCapture.js"]} */
 import { drawBrushStroke } from './canvasBrushes.js';
 import { ColorPicker, PALETTE_UNIFIED } from './colorPicker.js';
 import { copyImageBlobToClipboard } from './clipboard.js';
+import { POINT_SPACING, THIN_COLLINEAR_EPS, THIN_MIN_DIST } from './drawingBoardCore.js';
+import { thinStrokePoints } from './drawingBoard/geometry.js';
 import { ACTION_ICONS, CARD_ICONS, DRAWING_ICONS } from './icons.js';
 import { showAppToast } from './toast.js';
 import { captureViewportPngBlob } from './viewportCapture.js';
@@ -11,11 +13,14 @@ import {
     SCRIBBLE_WIDTH_DEFAULT,
     SCRIBBLE_WIDTH_MAX,
     SCRIBBLE_WIDTH_MIN,
+    clampScribbleRect,
     clampScribbleWidth,
     eraseScribbleStrokesAt,
     getScribbleColor,
     normalizeScribbleColorIndex,
+    normalizeScribbleRect,
     setScribbleCustomColor,
+    shouldAcceptScribblePoint,
     stepScribbleWidth
 } from './scribbleInk.js';
 
@@ -23,6 +28,10 @@ import {
 
 const HISTORY_MAX = 80;
 const DRAG_MARGIN = 8;
+/** Cap the ink layer at DPR 2 — matching viewportCapture, so capture compositing stays 1:1. */
+const MAX_DPR = 2;
+/** Live point spacing for the pen brush, mirroring drawingBoard's POINT_SPACING.pen. */
+const POINT_MIN_DIST = POINT_SPACING.pen ?? 1.5;
 
 /** @type {QuickScribbleMode} */
 let mode = 'off';
@@ -41,9 +50,32 @@ let rootEl = null;
 let canvasEl = null;
 let barEl = null;
 let chromeEl = null;
+let cropEl = null;
 let bound = false;
 let resizeBound = false;
 let copying = false;
+
+/**
+ * Painting model (the lag fix): finished strokes are baked once into an
+ * offscreen committed canvas; the visible canvas is committed ink + the live
+ * stroke only. A drag stamps just the new segment per animation frame
+ * (rAF-batched) instead of repainting every stroke from its first point on
+ * every coalesced pointer event.
+ */
+let committedCanvas = null;
+let committedValid = false;
+/** Index into activeStroke.points already stamped onto the visible canvas. */
+let livePaintedCount = 0;
+/** rAF handle while a live paint is queued; null when idle. */
+let paintFrame = 0;
+/** Canvas rect cached at press/resize — reading it per point forces layout in the hot path. */
+let canvasRect = null;
+/** Crop tool armed: the next canvas drag defines the copy rect instead of drawing. */
+let cropArmed = false;
+/** @type {{x:number,y:number,width:number,height:number}|null} armed copy region (CSS px) */
+let cropRect = null;
+/** @type {{x:number,y:number}|null} crop drag anchor while defining a rect */
+let cropDragStart = null;
 
 /** @type {string[]} */
 let undoStack = [];
@@ -81,6 +113,8 @@ function undoStrokes() {
     trimHistory(redoStack);
     strokes = JSON.parse(undoStack.pop());
     activeStroke = null;
+    livePaintedCount = 0;
+    cancelScheduledPaint();
     paint();
     syncHistoryUI();
 }
@@ -91,6 +125,8 @@ function redoStrokes() {
     trimHistory(undoStack);
     strokes = JSON.parse(redoStack.pop());
     activeStroke = null;
+    livePaintedCount = 0;
+    cancelScheduledPaint();
     paint();
     syncHistoryUI();
 }
@@ -102,10 +138,13 @@ function pressureOf(e) {
     return 0.5;
 }
 
+function refreshCanvasRect() {
+    canvasRect = canvasEl?.getBoundingClientRect?.() || null;
+    return canvasRect;
+}
+
 function pointFromEvent(e) {
-    const canvas = canvasEl;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect?.();
+    const rect = canvasRect || refreshCanvasRect();
     if (!rect) return null;
     return {
         x: (Number(e?.clientX) || 0) - (rect.left || 0),
@@ -118,43 +157,131 @@ function sizeCanvas() {
     if (!canvas) return null;
     const w = Math.max(1, Math.round(window.innerWidth || document.documentElement?.clientWidth || 1));
     const h = Math.max(1, Math.round(window.innerHeight || document.documentElement?.clientHeight || 1));
-    const dpr = Math.min(3, Math.max(1, Number(window.devicePixelRatio) || 1));
+    const dpr = Math.min(MAX_DPR, Math.max(1, Number(window.devicePixelRatio) || 1));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h}px`;
+        committedValid = false;
     }
     return { canvas, dpr, w, h };
 }
 
-function paint() {
-    const sized = sizeCanvas();
-    if (!sized) return;
-    const { canvas, dpr } = sized;
-    const ctx = canvas.getContext?.('2d');
-    if (!ctx) return;
+function ensureCommittedCanvas(sized) {
+    if (!committedCanvas) {
+        committedCanvas = document.createElement('canvas');
+        committedValid = false;
+    }
+    if (committedCanvas.width !== sized.canvas.width || committedCanvas.height !== sized.canvas.height) {
+        committedCanvas.width = sized.canvas.width;
+        committedCanvas.height = sized.canvas.height;
+        committedValid = false;
+    }
+    return committedCanvas;
+}
+
+/** Bake every committed stroke into the offscreen canvas (once per change, not per move). */
+function bakeCommitted(sized) {
+    const off = ensureCommittedCanvas(sized);
+    const ctx = off.getContext?.('2d');
+    if (!ctx) return off;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.scale(dpr, dpr);
-    const list = strokes.slice();
-    if (activeStroke?.points?.length) list.push(activeStroke);
-    for (const stroke of list) {
+    ctx.clearRect(0, 0, off.width, off.height);
+    ctx.scale(sized.dpr, sized.dpr);
+    for (const stroke of strokes) {
         const pts = Array.isArray(stroke?.points) ? stroke.points : [];
         if (!pts.length) continue;
         drawBrushStroke(ctx, {
-            points: pts.map((pt) => ({
-                x: Number(pt.x) || 0,
-                y: Number(pt.y) || 0,
-                p: Number.isFinite(Number(pt.p)) ? Number(pt.p) : 0.5
-            })),
+            points: pts,
             color: stroke.color,
             width: Math.max(1, Number(stroke.width) || width || SCRIBBLE_WIDTH_DEFAULT),
             style: 'pen'
         });
     }
     ctx.restore();
+    committedValid = true;
+    return off;
+}
+
+function strokesEqual(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Full repaint: committed bake + live stroke. Cold paths only (undo/redo/erase/resize/commit). */
+function paint() {
+    const sized = sizeCanvas();
+    if (!sized) return;
+    const { canvas, dpr } = sized;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return;
+    const off = bakeCommitted(sized);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(off, 0, 0);
+    ctx.scale(dpr, dpr);
+    if (activeStroke?.points?.length) {
+        drawBrushStroke(ctx, {
+            points: activeStroke.points,
+            color: activeStroke.color,
+            width: Math.max(1, Number(activeStroke.width) || width || SCRIBBLE_WIDTH_DEFAULT),
+            style: 'pen'
+        });
+        livePaintedCount = activeStroke.points.length;
+    } else {
+        livePaintedCount = 0;
+    }
+    ctx.restore();
+}
+
+/**
+ * Stamp only the not-yet-painted tail of the live stroke. The committed ink
+ * is already on the visible canvas, so a drag never repaints old strokes.
+ * Falls back to a full paint when the base is stale (resize mid-drag, …).
+ */
+function paintLiveStroke() {
+    const pts = activeStroke?.points;
+    if (!pts?.length) return;
+    const sized = sizeCanvas();
+    if (!sized || !committedValid || livePaintedCount > pts.length) {
+        paint();
+        return;
+    }
+    const ctx = sized.canvas.getContext?.('2d');
+    if (!ctx) return;
+    const from = Math.max(0, livePaintedCount - 1);
+    const segment = pts.slice(from);
+    ctx.save();
+    ctx.setTransform(sized.dpr, 0, 0, sized.dpr, 0, 0);
+    drawBrushStroke(ctx, {
+        points: segment,
+        color: activeStroke.color,
+        width: Math.max(1, Number(activeStroke.width) || width || SCRIBBLE_WIDTH_DEFAULT),
+        style: 'pen'
+    });
+    ctx.restore();
+    livePaintedCount = pts.length;
+}
+
+/** Queue one live paint per animation frame, however many pointer events arrived. */
+function schedulePaintLive() {
+    if (paintFrame) return;
+    const raf = typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame
+        : (fn) => { fn(); return 0; };
+    paintFrame = raf(() => {
+        paintFrame = 0;
+        if (mode === 'drawing' && activeStroke?.points?.length) paintLiveStroke();
+    }) || 0;
+}
+
+function cancelScheduledPaint() {
+    if (paintFrame && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(paintFrame);
+    }
+    paintFrame = 0;
 }
 
 function eraseAtEvent(e) {
@@ -164,17 +291,35 @@ function eraseAtEvent(e) {
     const next = eraseScribbleStrokesAt(strokes, pt.x, pt.y, radius);
     if (next.length !== strokes.length) {
         strokes = next;
+        cancelScheduledPaint();
         paint();
     }
+}
+
+/** Commit the live stroke into `strokes` (no bake — the next full paint does that once). */
+function commitActiveStroke() {
+    if (!activeStroke?.points?.length) {
+        activeStroke = null;
+        livePaintedCount = 0;
+        return;
+    }
+    activeStroke.points = thinStrokePoints(
+        activeStroke.points,
+        Math.max(THIN_MIN_DIST, POINT_MIN_DIST * 0.75),
+        THIN_COLLINEAR_EPS
+    );
+    strokes.push(activeStroke);
+    activeStroke = null;
+    livePaintedCount = 0;
 }
 
 function appendPoint(e) {
     const pt = pointFromEvent(e);
     if (!pt || !activeStroke) return;
     const prev = activeStroke.points[activeStroke.points.length - 1];
-    if (prev && Math.abs(prev.x - pt.x) < 1e-6 && Math.abs(prev.y - pt.y) < 1e-6) return;
+    if (!shouldAcceptScribblePoint(prev, pt, prev ? POINT_MIN_DIST : 0)) return;
     activeStroke.points.push({ x: pt.x, y: pt.y, p: pressureOf(e) });
-    paint();
+    schedulePaintLive();
 }
 
 function syncWidthUI() {
@@ -190,11 +335,52 @@ function syncWidthUI() {
 function syncToolUI() {
     const eraser = barEl?.querySelector?.('[data-qs-eraser]') || null;
     if (eraser) {
-        const on = tool === 'eraser';
+        const on = tool === 'eraser' && !cropArmed;
         eraser.classList.toggle('is-active', on);
         eraser.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    rootEl?.classList.toggle('is-erasing', mode === 'drawing' && tool === 'eraser');
+    rootEl?.classList.toggle('is-erasing', mode === 'drawing' && tool === 'eraser' && !cropArmed);
+}
+
+function syncCropUI() {
+    const btn = barEl?.querySelector?.('[data-qs-crop]') || null;
+    if (btn) {
+        const on = cropArmed || !!cropRect;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.title = cropRect ? 'Crop (Copy uses this region)' : 'Crop copy region';
+        btn.setAttribute('aria-label', btn.title);
+    }
+    rootEl?.classList.toggle('is-cropping', mode === 'drawing' && cropArmed);
+    if (!cropEl) return;
+    const rect = cropRect;
+    if (!rect) {
+        cropEl.hidden = true;
+        return;
+    }
+    cropEl.hidden = mode !== 'drawing';
+    cropEl.style.left = `${rect.x}px`;
+    cropEl.style.top = `${rect.y}px`;
+    cropEl.style.width = `${rect.width}px`;
+    cropEl.style.height = `${rect.height}px`;
+}
+
+function setCrop(rect) {
+    cropRect = rect;
+    syncCropUI();
+}
+
+function clearCrop(paintAfter = false) {
+    cropRect = null;
+    cropDragStart = null;
+    if (cropArmed) {
+        cropArmed = false;
+        syncUI();
+        if (paintAfter) paint();
+        return;
+    }
+    syncCropUI();
+    if (paintAfter) paint();
 }
 
 function syncColorUI() {
@@ -234,6 +420,7 @@ function syncUI() {
     }
     syncWidthUI();
     syncToolUI();
+    syncCropUI();
     syncColorUI();
     syncHistoryUI();
     syncFab();
@@ -241,20 +428,28 @@ function syncUI() {
 
 function syncFab() {
     const fab = document.getElementById('fab-scribble');
-    if (!fab) return;
+    const sidebarBtn = document.getElementById('btn-quick-scribble');
     const active = mode === 'drawing' || mode === 'ink';
-    fab.classList.toggle('is-active', active);
-    fab.setAttribute('aria-pressed', active ? 'true' : 'false');
-    if (mode === 'drawing') {
-        fab.title = 'Done scribbling (keep ink)';
-        fab.setAttribute('aria-label', fab.title);
-    } else if (mode === 'ink') {
-        fab.title = 'Resume scribble';
-        fab.setAttribute('aria-label', fab.title);
-    } else {
-        fab.title = 'Scribble';
-        fab.setAttribute('aria-label', 'Scribble');
+    const title = mode === 'drawing'
+        ? 'Done scribbling (keep ink)'
+        : mode === 'ink' ? 'Resume scribble' : 'Scribble';
+    for (const el of [fab, sidebarBtn]) {
+        if (!el) continue;
+        el.classList.toggle('is-active', active);
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-pressed', active ? 'true' : 'false');
+        el.title = title;
+        el.setAttribute('aria-label', title);
     }
+}
+
+function setCropArmed(next) {
+    cropArmed = !!next && mode === 'drawing';
+    if (cropArmed) {
+        cropRect = null;
+        cropDragStart = null;
+    }
+    syncUI();
 }
 
 function openCustomColorPicker() {
@@ -274,6 +469,8 @@ function openCustomColorPicker() {
 
 function setTool(next) {
     tool = next === 'eraser' ? 'eraser' : 'pen';
+    cropArmed = false;
+    cropDragStart = null;
     if (tool === 'pen') ColorPicker.close();
     syncUI();
 }
@@ -287,6 +484,8 @@ function setColor(index, opts = {}) {
     const wasActive = next === colorIndex && tool === 'pen';
     colorIndex = next;
     tool = 'pen';
+    cropArmed = false;
+    cropDragStart = null;
     syncUI();
     const wantPicker = !!opts.openPicker
         || (wasActive && next === SCRIBBLE_COLOR_CUSTOM_INDEX);
@@ -302,6 +501,8 @@ function clearInk() {
     pushHistory();
     strokes = [];
     activeStroke = null;
+    livePaintedCount = 0;
+    cancelScheduledPaint();
     paint();
 }
 
@@ -347,16 +548,20 @@ function setMode(next) {
         syncUI();
         return;
     }
+    cancelScheduledPaint();
     if (mode === 'drawing' && activeStroke?.points?.length) {
-        strokes.push(activeStroke);
-        activeStroke = null;
+        commitActiveStroke();
     }
     activeStroke = null;
+    livePaintedCount = 0;
     erasing = false;
     eraseBaseline = null;
+    cropArmed = false;
+    cropDragStart = null;
     mode = next;
     if (mode === 'off') {
         strokes = [];
+        cropRect = null;
         clearHistory();
         ColorPicker.close();
         resetBarPosition();
@@ -368,11 +573,16 @@ function setMode(next) {
         resetBarPosition();
         ColorPicker.close();
     }
-    if (mode !== 'off') paint();
-    else if (canvasEl) {
+    if (mode !== 'off') {
+        if (cropRect) {
+            cropRect = clampScribbleRect(cropRect, window.innerWidth || 0, window.innerHeight || 0);
+        }
+        paint();
+    } else if (canvasEl) {
         const ctx = canvasEl.getContext?.('2d');
         ctx?.clearRect(0, 0, canvasEl.width, canvasEl.height);
     }
+    refreshCanvasRect();
     syncUI();
 }
 
@@ -380,17 +590,23 @@ async function copyViewportSnapshot() {
     if (copying || mode !== 'drawing') return;
     copying = true;
     const copyBtn = barEl?.querySelector?.('[data-qs-copy]') || null;
+    cancelScheduledPaint();
+    // An in-progress crop drag never armed a rect — drop the draft, keep any prior one.
+    cropDragStart = null;
     if (copyBtn) copyBtn.disabled = true;
     try {
         if (activeStroke?.points?.length) {
-            strokes.push(activeStroke);
-            activeStroke = null;
+            commitActiveStroke();
             paint();
         }
+        const rect = cropRect
+            ? clampScribbleRect(cropRect, window.innerWidth || 0, window.innerHeight || 0)
+            : null;
         const blob = await captureViewportPngBlob({
             exclude: rootEl,
             overlayCanvas: canvasEl,
-            hideDuringCapture: chromeEl
+            hideDuringCapture: chromeEl,
+            rect
         });
         if (!blob) {
             showAppToast('Could not capture viewport');
@@ -415,6 +631,7 @@ function ensureDom() {
     rootEl.setAttribute('aria-hidden', 'true');
     rootEl.innerHTML = `
         <canvas class="quick-scribble__canvas" data-qs-canvas></canvas>
+        <div class="quick-scribble__crop" data-qs-crop-rect hidden aria-hidden="true"></div>
         <div class="quick-scribble__chrome" data-qs-chrome>
             <div class="quick-scribble__bar" data-qs-bar hidden>
                 <button type="button" class="media-lightbox__doodle-tool quick-scribble__grab" data-qs-grab title="Drag toolbar" aria-label="Drag toolbar">${CARD_ICONS.drag}</button>
@@ -430,6 +647,7 @@ function ensureDom() {
                 </span>
                 <button type="button" class="media-lightbox__doodle-tool" data-qs-undo title="Undo scribble" aria-label="Undo scribble" disabled>${ACTION_ICONS.undo}</button>
                 <button type="button" class="media-lightbox__doodle-tool" data-qs-redo title="Redo scribble" aria-label="Redo scribble" disabled>${ACTION_ICONS.redo}</button>
+                <button type="button" class="media-lightbox__doodle-tool" data-qs-crop title="Crop copy region" aria-label="Crop copy region" aria-pressed="false">${DRAWING_ICONS.crop}</button>
                 <button type="button" class="media-lightbox__doodle-tool" data-qs-copy title="Copy viewport snapshot" aria-label="Copy viewport snapshot">${CARD_ICONS.copy}</button>
                 <button type="button" class="media-lightbox__doodle-tool" data-qs-clear title="Clear scribbles" aria-label="Clear scribbles">${CARD_ICONS.delete}</button>
                 <button type="button" class="media-lightbox__doodle-tool quick-scribble__done" data-qs-done title="Done — keep ink, unfreeze" aria-label="Done — keep ink, unfreeze">${CARD_ICONS.save}</button>
@@ -441,6 +659,7 @@ function ensureDom() {
     canvasEl = rootEl.querySelector('[data-qs-canvas]');
     barEl = rootEl.querySelector('[data-qs-bar]');
     chromeEl = rootEl.querySelector('[data-qs-chrome]');
+    cropEl = rootEl.querySelector('[data-qs-crop-rect]');
     return rootEl;
 }
 
@@ -542,6 +761,12 @@ function bindEvents() {
             redoStrokes();
             return;
         }
+        if (e.target.closest('[data-qs-crop]')) {
+            e.preventDefault();
+            e.stopPropagation();
+            setCropArmed(!cropArmed);
+            return;
+        }
         if (e.target.closest('[data-qs-copy]')) {
             e.preventDefault();
             e.stopPropagation();
@@ -572,6 +797,12 @@ function bindEvents() {
         if (mode !== 'drawing') return;
         if (e.button !== undefined && e.button !== 0) return;
         try { canvasEl.setPointerCapture(e.pointerId); } catch { /* noop */ }
+        refreshCanvasRect();
+        if (cropArmed) {
+            cropDragStart = pointFromEvent(e);
+            e.preventDefault();
+            return;
+        }
         if (tool === 'eraser') {
             erasing = true;
             activeStroke = null;
@@ -580,19 +811,33 @@ function bindEvents() {
             e.preventDefault();
             return;
         }
-        if (activeStroke?.points?.length) strokes.push(activeStroke);
+        if (activeStroke?.points?.length) commitActiveStroke();
         pushHistory();
         activeStroke = {
             color: getScribbleColor(colorIndex),
             width: clampScribbleWidth(width),
             points: []
         };
+        livePaintedCount = 0;
         appendPoint(e);
         e.preventDefault();
     });
 
     canvasEl?.addEventListener('pointermove', (e) => {
         if (mode !== 'drawing') return;
+        if (cropDragStart) {
+            const cur = pointFromEvent(e);
+            if (cur) {
+                setCrop({
+                    x: Math.min(cropDragStart.x, cur.x),
+                    y: Math.min(cropDragStart.y, cur.y),
+                    width: Math.abs(cur.x - cropDragStart.x),
+                    height: Math.abs(cur.y - cropDragStart.y)
+                });
+            }
+            e.preventDefault();
+            return;
+        }
         if (tool === 'eraser' && erasing) {
             const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
             for (const sub of events.length ? events : [e]) eraseAtEvent(sub);
@@ -606,12 +851,21 @@ function bindEvents() {
     });
 
     const endStroke = () => {
+        if (cropDragStart) {
+            cropDragStart = null;
+            // The move handler already kept cropRect synced; a sub-min drag clears it.
+            if (cropRect && (cropRect.width < 8 || cropRect.height < 8)) {
+                setCrop(null);
+            }
+            syncCropUI();
+            return;
+        }
         if (erasing) {
             erasing = false;
             if (eraseBaseline != null) {
                 const before = eraseBaseline;
                 eraseBaseline = null;
-                if (JSON.stringify(before) !== JSON.stringify(strokes)) {
+                if (!strokesEqual(before, strokes)) {
                     undoStack.push(JSON.stringify(before));
                     trimHistory(undoStack);
                     redoStack = [];
@@ -621,13 +875,15 @@ function bindEvents() {
             return;
         }
         if (!activeStroke) return;
-        if (activeStroke.points.length) strokes.push(activeStroke);
+        if (activeStroke.points.length) commitActiveStroke();
         else if (undoStack.length) {
             // Empty stroke — drop the history push from pointerdown.
             undoStack.pop();
             syncHistoryUI();
         }
         activeStroke = null;
+        livePaintedCount = 0;
+        cancelScheduledPaint();
         paint();
     };
     canvasEl?.addEventListener('pointerup', endStroke);
@@ -641,7 +897,13 @@ function bindEvents() {
                 const rect = chromeEl.getBoundingClientRect();
                 applyBarPosition(rect.left, rect.top);
             }
+            cancelScheduledPaint();
+            refreshCanvasRect();
+            if (cropRect) {
+                cropRect = clampScribbleRect(cropRect, window.innerWidth || 0, window.innerHeight || 0);
+            }
             paint();
+            syncCropUI();
         });
         document.addEventListener('keydown', (e) => {
             if (mode !== 'drawing') return;
@@ -670,7 +932,11 @@ function bindEvents() {
             if (e.key !== 'Escape') return;
             e.preventDefault();
             e.stopPropagation();
-            // Esc unfreezes and keeps ink when present.
+            // Esc clears the crop first; otherwise it unfreezes and keeps ink.
+            if (cropDragStart || cropRect) {
+                clearCrop(true);
+                return;
+            }
             ColorPicker.close();
             setMode(strokes.length || activeStroke?.points?.length ? 'ink' : 'off');
         }, true);

@@ -1648,6 +1648,49 @@
     cursor: cell;
 }
 
+.quick-scribble.is-drawing.is-cropping .quick-scribble__canvas {
+    cursor: crosshair;
+}
+
+/* Armed copy region: dimmed veil outside the frame, `#38bdf8` edge + thirds
+   guides — same chrome as magicCanvas renderCropOverlay (drawingBoardCrop.js). */
+.quick-scribble__crop {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    border: 1.5px solid #38bdf8;
+    box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.5);
+}
+
+.quick-scribble__crop[hidden] {
+    display: none !important;
+}
+
+.quick-scribble__crop::before,
+.quick-scribble__crop::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+
+.quick-scribble__crop::before {
+    left: 33.333%;
+    top: 0;
+    width: 33.333%;
+    height: 100%;
+    border-left: 1px solid rgba(56, 189, 248, 0.35);
+    border-right: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.quick-scribble__crop::after {
+    top: 33.333%;
+    left: 0;
+    height: 33.333%;
+    width: 100%;
+    border-top: 1px solid rgba(56, 189, 248, 0.35);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+}
+
 .quick-scribble__chrome {
     position: absolute;
     left: 50%;

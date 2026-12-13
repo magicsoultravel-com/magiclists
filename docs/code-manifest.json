@@ -456,6 +456,7 @@
     "test/planner.test.js",
     "test/popoutLockRefresh.test.js",
     "test/popoutWindows.test.js",
+    "test/quickScribble.test.js",
     "test/radioCast.test.js",
     "test/radioVisualizerAudioGraph.test.js",
     "test/radioVisualizerChrome.test.js",

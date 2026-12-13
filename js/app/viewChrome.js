@@ -5,12 +5,14 @@ import { CategoriesOverlay } from '../categoriesOverlay.js';
 import { DesktopDock } from '../desktopDockComponent.js';
 import { DesktopZoom } from '../desktopZoom.js';
 import { DragDropEngine } from '../dragdrop.js';
+import { Editor } from '../editor.js';
 import { ExportImportOverlay } from '../exportImportOverlay.js';
 import { migrateItemsToFileCabinet, pruneFileCabinetOrderByLayout, setFileCabinetActive } from '../fileCabinet.js';
 import { ACTION_ICONS } from '../icons.js';
 import { LoadingManager } from '../loadingUtils.js';
 import { MagicFocus } from '../magicFocus.js';
 import { renderQuickActions as renderQuickActionsCore } from '../noteQuickActions.js';
+import { QuickScribble } from '../quickScribble.js';
 import { ToolsManager } from '../toolsManager.js';
 import { UI } from '../ui.js';
 import { UndoManager } from '../undo.js';
@@ -46,7 +48,10 @@ export function renderQuickActions(app) {
                 UI.resetBoardLayout(AppState.viewSettings.sortBy, AppState.items, {
                     fileCabinetActive: AppState.viewSettings.fileCabinet
                 });
-            }
+            },
+            // Sidebar duplicates of the FABs — same handlers, one source of truth.
+            onCreateNote: () => Editor.handleCreateNote(),
+            onToggleScribble: () => QuickScribble.toggleFromFab()
         }
     });
 
@@ -57,6 +62,27 @@ export function renderQuickActions(app) {
     // Bind header icons once during the initialization pipeline
     app.setupQuickActionsHeaderListeners();
     app.updateViewToggleState();
+}
+
+/** Keep the sidebar FAB duplicates in step with the FABs themselves. */
+function syncSidebarFabDuplicates() {
+    const drawingActive = AppState.workspaceMode === 'drawing';
+    const newNoteBtn = document.getElementById('btn-new-note');
+    if (newNoteBtn) {
+        const needsLogin = !AppState.user.isLoggedIn;
+        newNoteBtn.disabled = needsLogin || drawingActive || MagicFocus.isOpen();
+        const title = needsLogin ? 'New note (login required)' : 'New note';
+        newNoteBtn.title = title;
+        newNoteBtn.setAttribute('aria-label', title);
+    }
+    const scribbleBtn = document.getElementById('btn-quick-scribble');
+    if (scribbleBtn) {
+        scribbleBtn.disabled = drawingActive;
+        scribbleBtn.classList.toggle('is-hidden', drawingActive);
+        const active = QuickScribble.getMode() !== 'off';
+        scribbleBtn.classList.toggle('active', active);
+        scribbleBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
 }
 
 export function renderQuickActionsHeaderIcons(app) {
@@ -94,6 +120,8 @@ export function renderQuickActionsHeaderIcons(app) {
         redoHeaderBtn.innerHTML = ACTION_ICONS.redo;
         redoHeaderBtn.disabled = !AppState.user.isLoggedIn || UndoManager.redoStack.length === 0;
     }
+
+    syncSidebarFabDuplicates();
 }
 
 export function updateFabVisibility(app, { instant = false } = {}) {
@@ -130,6 +158,7 @@ export function updateFabVisibility(app, { instant = false } = {}) {
         scribbleFab.classList.remove('ui-morph-hidden');
         scribbleFab.classList.toggle('is-hidden', inDrawing);
     }
+    syncSidebarFabDuplicates();
     MagicFocus.syncExitFabVisibility({ inDrawing, instant: instant || !useMorph });
 }
 

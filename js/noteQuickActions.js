@@ -755,6 +755,9 @@ function bindModalQuickActions(toolbarMount, item, ui, editor) {
  * @param {function} handlers.onToggleDrawing - Toggle drawing mode click handler
  * @param {function} handlers.onLogout - Logout click handler
  * @param {function} handlers.onLogin - Login click handler
+ * @param {function} handlers.onLayoutReset - Reset layout click handler
+ * @param {function} handlers.onCreateNote - New-note (sidebar FAB duplicate) click handler
+ * @param {function} handlers.onToggleScribble - Scribble (sidebar FAB duplicate) click handler
  */
 export function renderQuickActions({
     sortBy,
@@ -800,14 +803,21 @@ export function renderQuickActions({
         <button type="button" id="btn-show-clock" class="btn btn--compact btn--icon is-hidden" title="Show clock" aria-label="Show clock"></button>
     `;
 
+    // Duplicates of the FABs (fab-create / fab-scribble) so they stay reachable
+    // wherever the sidebar is; state sync lives in viewChrome/quickScribble.
+    const createGroup = `
+        <button type="button" class="btn btn--compact btn--icon" id="btn-new-note" title="${isLoggedIn ? 'New note' : 'New note (login required)'}" aria-label="${isLoggedIn ? 'New note' : 'New note (login required)'}" ${isLoggedIn ? '' : 'disabled'}>${ACTION_ICONS.plus}</button>
+        <button type="button" class="btn btn--compact btn--icon" id="btn-quick-scribble" title="Scribble" aria-label="Scribble" aria-pressed="false">${CARD_ICONS.drawingPencil}</button>
+    `;
+
     if (!isLoggedIn) {
-        zone.innerHTML = `${workspaceGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}
+        zone.innerHTML = `${workspaceGroup}${createGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}
             <button type="button" class="btn btn--compact btn--block" id="btn-auth-login">Login</button>`;
     } else {
         const accountGroup = `
             <button type="button" class="btn btn--compact btn--icon btn--icon-danger" id="btn-auth-logout" title="Logout" aria-label="Logout">${ACTION_ICONS.logout}</button>
         `;
-        zone.innerHTML = `${workspaceGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}${accountGroup}`;
+        zone.innerHTML = `${workspaceGroup}${createGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}${accountGroup}`;
     }
 
     bindQuickActionHandlers(handlers);
@@ -820,7 +830,9 @@ function bindQuickActionHandlers(handlers = {}) {
         onToggleDrawing,
         onLogout,
         onLogin,
-        onLayoutReset
+        onLayoutReset,
+        onCreateNote,
+        onToggleScribble
     } = handlers;
 
     const undoBtn = document.getElementById('btn-undo');
@@ -840,6 +852,8 @@ function bindQuickActionHandlers(handlers = {}) {
     BoardSort.rebindTrigger();
     Fullscreen.rebindMainButton();
 
+    document.getElementById('btn-new-note')?.addEventListener('click', onCreateNote);
+    document.getElementById('btn-quick-scribble')?.addEventListener('click', onToggleScribble);
     document.getElementById('btn-freeform-toggle')?.addEventListener('click', onToggleOverlay);
     document.getElementById('btn-file-cabinet-toggle')?.addEventListener('click', onToggleFileCabinet);
     document.getElementById('btn-drawing-mode')?.addEventListener('click', onToggleDrawing);
