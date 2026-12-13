@@ -20,6 +20,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const overlaySrc = fs.readFileSync(path.join(ROOT, 'js/exportImportOverlay.js'), 'utf8');
 const scheduledSrc = fs.readFileSync(path.join(ROOT, 'js/scheduledBackup.js'), 'utf8');
 const quickActionsSrc = fs.readFileSync(path.join(ROOT, 'js/noteQuickActions.js'), 'utf8');
+const toolsManagerSrc = fs.readFileSync(path.join(ROOT, 'js/toolsManager.js'), 'utf8');
 
 const EXPECTED_ACTIONS = [
     'cloud-open',
@@ -144,9 +145,11 @@ describe('backup manager · DOM contract', () => {
     it('the sidebar manager button carries the scheduled-backup ring', () => {
         // The ring module needs the icon wrapper, and the tray button needs the
         // class that positions the ring on top of the glyph.
-        assert.match(quickActionsSrc, /id="btn-backup-manager"[^>]*class="[^"]*schedule-export-btn|class="[^"]*schedule-export-btn[^"]*"[^>]*id="btn-backup-manager"/);
-        assert.match(quickActionsSrc, /schedule-export-btn__icon/);
+        assert.match(toolsManagerSrc, /id="btn-backup-manager"|btn-backup-manager/);
+        assert.match(toolsManagerSrc, /schedule-export-btn/);
+        assert.match(toolsManagerSrc, /schedule-export-btn__icon/);
         assert.match(scheduledSrc, /btn-backup-manager/);
         assert.match(scheduledSrc, /syncScheduleRingButton/);
+        assert.doesNotMatch(quickActionsSrc, /btn-backup-manager/, 'backup launcher moved out of Actions');
     });
 });

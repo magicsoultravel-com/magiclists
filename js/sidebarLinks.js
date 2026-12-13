@@ -13,7 +13,12 @@ import {
     linkHostLabel,
     linksInFolder
 } from './linksModel.js';
-import { LINKS_CHANGED_EVENT, readLinks } from './linksStore.js';
+import {
+    LINKS_CHANGED_EVENT,
+    LINKS_PINNED_IDS_KEY,
+    readLinks,
+    readPinnedLinkIds
+} from './linksStore.js';
 import { isSidebarModuleEnabled } from './sidebarModulePrefs.js';
 import {
     LINKS_SIDEBAR_EXPANDED_KEY,
@@ -28,6 +33,7 @@ import {
 let root = null;
 let list = null;
 let more = null;
+let quick = null;
 let viewToggle = null;
 let bound = false;
 let expandedFolderIds = new Set();
@@ -252,6 +258,10 @@ function bindEvents() {
     });
 
     window.addEventListener('storage', (e) => {
+        if (e.key === LINKS_PINNED_IDS_KEY) {
+            SidebarLinks.refreshQuick();
+            return;
+        }
         if (e.key !== LINKS_SIDEBAR_EXPANDED_KEY) return;
         expandedFolderIds = new Set(readLinksSidebarExpanded());
         SidebarLinks.refresh();
@@ -261,16 +271,40 @@ function bindEvents() {
     window.addEventListener('sidebar:width_changed', positionFolderDrawers);
 }
 
+function buildQuickLinkHtml(link) {
+    const title = linkDisplayTitle(link);
+    const host = linkHostLabel(link);
+    const label = host && host !== title ? `${title} — ${host}` : title;
+    return `<a class="sidebar-links__quick-link" data-link-quick-id="${escapeAttr(link.id)}" href="${escapeAttr(link.url)}"
+        target="_blank" rel="noopener noreferrer" title="${escapeAttr(label)}" aria-label="${escapeAttr(label)}">${buildLinkThumbHtml(link)}</a>`;
+}
+
 export const SidebarLinks = {
     init() {
         root = document.getElementById('sidebar-links');
         if (!root) return;
         list = root.querySelector('[data-links-list]');
         more = root.querySelector('[data-links-more]');
+        quick = root.querySelector('[data-links-quick]');
         viewToggle = root.querySelector('[data-links-view-toggle]');
         expandedFolderIds = new Set(readLinksSidebarExpanded());
         bindEvents();
         this.refresh();
+    },
+
+    /** Collapsed-header slots: pinned links only; empty slots render nothing. */
+    refreshQuick() {
+        if (!quick) return;
+        if (!isSidebarModuleEnabled('links')) {
+            quick.innerHTML = '';
+            return;
+        }
+        const byId = new Map(readLinks().links.map((link) => [link.id, link]));
+        const pinned = readPinnedLinkIds()
+            .map((id) => byId.get(id))
+            .filter(Boolean);
+        quick.innerHTML = pinned.map(buildQuickLinkHtml).join('');
+        if (pinned.length) bindLinkThumbFallbacks(quick);
     },
 
     refresh() {
@@ -278,6 +312,7 @@ export const SidebarLinks = {
         /* Pull-based module: no tile rebuilds while hidden; the lifecycle start
            hook refreshes once when it is re-enabled. */
         if (!isSidebarModuleEnabled('links')) return;
+        this.refreshQuick();
         applyViewChrome();
         const payload = readLinks();
         const links = payload.links;

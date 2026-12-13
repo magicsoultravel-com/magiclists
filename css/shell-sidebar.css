@@ -634,6 +634,39 @@ body.is-editor-modal-open .side-panel {
     display: flex;
 }
 
+#tools-header-icons {
+    margin-left: 0;
+}
+
+.sidebar-tools__managers {
+    margin-top: 0.45rem;
+}
+
+.sidebar-tools__managers-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.55rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.sidebar-tools__managers-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.sidebar-tools__managers-grid .schedule-export-btn__ring {
+    position: absolute;
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    pointer-events: none;
+    z-index: 0;
+}
+
 /* Radio/TV/Weather compact icons visible only when collapsed */
 .sidebar-radio__compact,
 .sidebar-tv__compact,

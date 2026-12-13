@@ -27,6 +27,7 @@ globalThis.CustomEvent = class FakeCustomEvent {
 
 let list = null;
 let more = null;
+let quick = null;
 let root = null;
 
 function makeRoot() {
@@ -35,6 +36,7 @@ function makeRoot() {
         querySelectorAll: () => []
     };
     more = { innerHTML: '' };
+    quick = { innerHTML: '' };
     const viewToggle = {
         title: '',
         setAttribute(name, value) {
@@ -46,6 +48,7 @@ function makeRoot() {
         querySelector(selector) {
             if (selector === '[data-links-list]') return list;
             if (selector === '[data-links-more]') return more;
+            if (selector === '[data-links-quick]') return quick;
             if (selector === '[data-links-view-toggle]') return viewToggle;
             return null;
         },
@@ -61,7 +64,7 @@ globalThis.window = {
     dispatchEvent: () => true
 };
 
-const { writeLinksPayload } = await import('../js/linksStore.js');
+const { writeLinksPayload, setLinkPinned, readPinnedLinkIds, removeLink } = await import('../js/linksStore.js');
 const { SidebarLinks } = await import('../js/sidebarLinks.js');
 
 function makeLinks(count, prefix, folderId = null) {
@@ -226,5 +229,43 @@ describe('sidebarLinks · folders', () => {
         });
         SidebarLinks.refresh();
         assert.match(more.innerHTML, /\+1 more at top level/);
+    });
+
+    it('renders pinned links into the collapsed-header quick slots', () => {
+        writeLinksPayload({
+            version: 2,
+            updatedAt: 1,
+            folders: [],
+            links: makeLinks(3, 'pin')
+        });
+        assert.equal(setLinkPinned('link_pin_1', true).ok, true);
+        assert.equal(setLinkPinned('link_pin_0', true).ok, true);
+        assert.deepEqual(readPinnedLinkIds(), ['link_pin_1', 'link_pin_0']);
+
+        SidebarLinks.init();
+        assert.match(quick.innerHTML, /sidebar-links__quick-link/);
+        assert.match(quick.innerHTML, /data-link-quick-id="link_pin_1"/);
+        assert.ok(quick.innerHTML.indexOf('link_pin_1') < quick.innerHTML.indexOf('link_pin_0'));
+        assert.equal(quick.innerHTML.includes('link_pin_2'), false);
+    });
+
+    it('caps quick slots at four and prunes deleted links', () => {
+        writeLinksPayload({
+            version: 2,
+            updatedAt: 1,
+            folders: [],
+            links: makeLinks(5, 'cap')
+        });
+        for (const id of ['link_cap_0', 'link_cap_1', 'link_cap_2', 'link_cap_3']) {
+            assert.equal(setLinkPinned(id, true).ok, true);
+        }
+        const fifth = setLinkPinned('link_cap_4', true);
+        assert.equal(fifth.ok, false);
+
+        SidebarLinks.init();
+        removeLink('link_cap_1');
+        SidebarLinks.refresh();
+        assert.equal(quick.innerHTML.includes('link_cap_1'), false);
+        assert.match(quick.innerHTML, /link_cap_0/);
     });
 });

@@ -1,5 +1,5 @@
 /**
- * @module {"owns":"links localStorage CRUD, folder CRUD/moves, scoped manual reorder, dedup rejection, device-local preview ids, link change events","related":["linksModel.js","backup.js","sync.js","sidebarLinks.js","linksOverlay.js"],"events":["links:changed","links:previews_changed"]}
+ * @module {"owns":"links localStorage CRUD, folder CRUD/moves, scoped manual reorder, dedup rejection, device-local preview ids and collapsed-header pinned slots, link change events","related":["linksModel.js","backup.js","sync.js","sidebarLinks.js","linksOverlay.js"],"events":["links:changed","links:previews_changed"]}
  */
 import {
     LINKS_SCHEMA_VERSION,
@@ -16,6 +16,10 @@ import {
 export const LINKS_STORAGE_KEY = 'matrix_links';
 /** Screenshot opt-ins are per device: never synced or backed up. */
 export const LINKS_PREVIEW_IDS_KEY = 'matrix_links_preview_ids';
+/** Collapsed-header quick slots are per device: never synced or backed up. */
+export const LINKS_PINNED_IDS_KEY = 'matrix_links_pinned_ids';
+/** Maximum collapsed-header quick slots. */
+export const LINKS_PINNED_LIMIT = 4;
 export const LINKS_CHANGED_EVENT = 'links:changed';
 export const LINKS_PREVIEWS_CHANGED_EVENT = 'links:previews_changed';
 
@@ -100,6 +104,7 @@ export function writeLinksPayload(raw, opts = {}) {
     };
     if (!persistPayload(payload)) return false;
     pruneLinkPreviewIds(payload.links.map((link) => link.id));
+    prunePinnedLinkIds(payload.links.map((link) => link.id));
     return true;
 }
 
@@ -141,6 +146,88 @@ export function addLink(input, opts = {}) {
         return { ok: false, error: 'Could not save the link (storage may be full).' };
     }
     return { ok: true, link };
+}
+
+/** Pinned ids for the collapsed Links header slots, sanitized and capped. */
+export function readPinnedLinkIds() {
+    const parsed = parseStored(LINKS_PINNED_IDS_KEY);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    const ids = [];
+    for (const value of parsed) {
+        if (typeof value !== 'string' || !value || seen.has(value)) continue;
+        seen.add(value);
+        ids.push(value);
+        if (ids.length >= LINKS_PINNED_LIMIT) break;
+    }
+    return ids;
+}
+
+/** @param {string} id */
+export function isLinkPinned(id) {
+    return !!id && readPinnedLinkIds().includes(id);
+}
+
+/**
+ * Persist the device-local pinned-slot set. Write failures are non-fatal,
+ * matching the preview opt-in behaviour.
+ * @param {Iterable<string>} ids
+ * @returns {boolean} true when accepted
+ */
+export function writePinnedLinkIds(ids) {
+    const seen = new Set();
+    const next = [];
+    for (const value of ids || []) {
+        if (typeof value !== 'string' || !value || seen.has(value)) continue;
+        seen.add(value);
+        next.push(value);
+        if (next.length >= LINKS_PINNED_LIMIT) break;
+    }
+    const current = readPinnedLinkIds();
+    if (current.length === next.length && current.every((id, index) => id === next[index])) {
+        return true;
+    }
+    try {
+        if (next.length) localStorage.setItem(LINKS_PINNED_IDS_KEY, JSON.stringify(next));
+        else localStorage.removeItem(LINKS_PINNED_IDS_KEY);
+    } catch {
+        return false;
+    }
+    emit(LINKS_CHANGED_EVENT, { pinnedChanged: true, ids: next });
+    return true;
+}
+
+/**
+ * Pin/unpin a link in a collapsed-header slot.
+ * @param {string} id
+ * @param {boolean} pinned
+ * @returns {{ ok: true, changed: boolean, ids: string[] } | { ok: false, error: string }}
+ */
+export function setLinkPinned(id, pinned) {
+    if (!id) return { ok: false, error: 'Link not found.' };
+    const ids = readPinnedLinkIds();
+    const has = ids.includes(id);
+    if (pinned && !has) {
+        if (ids.length >= LINKS_PINNED_LIMIT) {
+            return { ok: false, error: `Quick slots are full (${LINKS_PINNED_LIMIT}). Unpin a link first.` };
+        }
+        ids.push(id);
+    } else if (!pinned && has) {
+        ids.splice(ids.indexOf(id), 1);
+    } else {
+        return { ok: true, changed: false, ids };
+    }
+    if (!writePinnedLinkIds(ids)) return { ok: false, error: 'Could not update the quick slot.' };
+    return { ok: true, changed: true, ids: readPinnedLinkIds() };
+}
+
+/** Drop pinned slots whose link no longer exists. */
+export function prunePinnedLinkIds(validIds) {
+    const valid = validIds instanceof Set ? validIds : new Set(validIds || []);
+    const current = readPinnedLinkIds();
+    const next = current.filter((id) => valid.has(id));
+    if (next.length === current.length) return false;
+    return writePinnedLinkIds(next);
 }
 
 /**
@@ -459,6 +546,7 @@ export function removeLink(id) {
     });
     if (!written) return false;
     pruneLinkPreviewIds(nextLinks.map((link) => link.id));
+    prunePinnedLinkIds(nextLinks.map((link) => link.id));
     return true;
 }
 
@@ -470,6 +558,7 @@ export function clearAllLinks() {
     const payload = readLinks();
     if (!payload.links.length && !payload.folders.length) {
         clearLinkPreviewIds();
+        prunePinnedLinkIds([]);
         return 0;
     }
     const written = persistPayload({
@@ -480,6 +569,7 @@ export function clearAllLinks() {
     });
     if (!written) return 0;
     clearLinkPreviewIds();
+    prunePinnedLinkIds([]);
     return payload.links.length;
 }
 

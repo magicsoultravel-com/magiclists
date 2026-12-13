@@ -15,6 +15,16 @@ then work inside its owner modules and reuse its chrome. New surfaces are a last
 | Tools desktop | `#tools-desktop` | `js/toolsManager.js`, `js/toolPanelChrome.js`, `js/tools/registry.js` | `.tool-chip`, panel chrome, `.is-dragging` / `.is-desktop-front` | in flux |
 | magicFocus | `#magic-focus` | `js/magicFocus.js` + `js/magicFocus/` | split panes, splitters, exit FAB | stable |
 | Quick action trays | `#quick-actions-header`, `#quick-actions-zone` | `js/noteQuickActions.js`, `js/mediaQuickActions.js` | one tray, `.quick-act-header-btn` | locked |
+| Collapsed header shortcuts | `#tools-header-icons`, `[data-links-quick]` | `js/toolsManager.js`, `js/sidebarLinks.js` | Actions header pattern: visible only while collapsed, excluded from the collapse toggle | stable |
+
+Actions are instant in-place toggles with no panel to operate (view mode, File
+Cabinet, drawing, undo/redo, fullscreen, auth). Manager launchers (Categories,
+Media Library, Backup & Transfer) left Actions for the Tools module's Managers
+group — a manager panel is operated, not toggled. The Tools header keeps four
+quick registry tools visible while collapsed (calendar, calculator, map,
+Cards), and the Links header keeps up to four device-local pinned links
+(`matrix_links_pinned_ids`, configured in the Links manager) visible while
+collapsed; empty slots render nothing.
 | Manager overlays | `#categories-panel`, `#links-panel`, `#media-library-panel`, `#backup-panel` | `js/categoriesOverlay.js`, `js/linksOverlay.js`, `js/mediaLibraryOverlay.js`, `js/exportImportOverlay.js` | `.overlay .modal`, `.collapsable-*`, float chrome | stable |
 | Drawing / magicCanvas | `#drawing-board`, `#drawing-canvas` | `js/drawingBoard.js`, `js/canvasDocument.js`, `js/canvasViewport.js`, `js/drawingToolbarMenu.js` | toolbar chip + panel, `data-drawing-mode` on `#workspace-shell` | stable |
 | Boot / loading | `#app-boot`, `#app-boot-bar`, `#app-boot-status` | `js/bootProgress.js` | the inline watchdog in `index.html` | locked |

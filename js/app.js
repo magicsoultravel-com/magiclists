@@ -104,7 +104,7 @@ class Application {
             this.checkAuthSession();
             this.logRepairDiagnostics();
             Editor.init();
-            await ToolsManager.init(() => AppState.items);
+            await ToolsManager.init(() => AppState.items, () => AppState.user.isLoggedIn);
             BootProgress.set(30, 'Tools…');
             Calendar.init();
             this.renderControlBar();

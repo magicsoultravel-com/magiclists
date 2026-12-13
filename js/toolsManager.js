@@ -2,6 +2,22 @@
 import { TOOLS_REGISTRY } from './tools/registry.js';
 import { createToolPanel, renderToolIcon } from './toolPanelChrome.js';
 import { ToolPanelPopout } from './toolPanelPopout.js';
+import { ACTION_ICONS } from './icons.js';
+import { getAppElementById } from './appDocuments.js';
+
+/** Default collapsed-header shortcuts; customising these is a follow-up. */
+export const QUICK_TOOL_IDS = ['calendar', 'calculator', 'map', 'alphabets'];
+
+const MANAGER_LAUNCHERS = [
+    { id: 'categories', label: 'Manage categories', icon: () => ACTION_ICONS.category },
+    { id: 'media', label: 'Open media library', icon: () => ACTION_ICONS.mediaLibrary, requiresLogin: true },
+    {
+        id: 'backup',
+        label: 'Backup & transfer',
+        icon: () => `<span class="schedule-export-btn__icon">${ACTION_ICONS.backupManager}</span>`,
+        requiresLogin: true
+    }
+];
 
 function escapeHtml(str) {
     if (!str) return '';
@@ -17,14 +33,20 @@ export { renderToolIcon };
 export const ToolsManager = {
     desktop: null,
     dropdown: null,
+    quickHost: null,
+    managersHost: null,
     openPanels: new Map(),
     registry: [],
     getItems: null,
+    getLoggedIn: null,
 
-    async init(getItems) {
+    async init(getItems, getLoggedIn) {
         this.getItems = getItems || null;
+        this.getLoggedIn = typeof getLoggedIn === 'function' ? getLoggedIn : null;
         this.desktop = document.getElementById('tools-desktop');
         this.dropdown = document.getElementById('toolbox-dropdown');
+        this.quickHost = getAppElementById('tools-header-icons');
+        this.managersHost = getAppElementById('toolbox-managers');
 
         if (!this.dropdown) return;
 
@@ -37,6 +59,40 @@ export const ToolsManager = {
         await this.loadRegistry();
         this.renderDropdownMenu();
         this.bindDesktopBoundsWatcher();
+    },
+
+    isLoggedIn() {
+        return this.getLoggedIn ? !!this.getLoggedIn() : true;
+    },
+
+    async openManager(id) {
+        if (id === 'categories') {
+            const { CategoriesOverlay } = await import('./categoriesOverlay.js');
+            CategoriesOverlay.open({ focusAdd: true });
+        } else if (id === 'media') {
+            const { MediaLibraryOverlay } = await import('./mediaLibraryOverlay.js');
+            MediaLibraryOverlay.open();
+        } else if (id === 'backup') {
+            const { ExportImportOverlay } = await import('./exportImportOverlay.js');
+            ExportImportOverlay.open();
+        }
+        this.renderManagers();
+    },
+
+    async managerIsOpen(id) {
+        if (id === 'categories') {
+            const { CategoriesOverlay } = await import('./categoriesOverlay.js');
+            return !!CategoriesOverlay.isOpen?.();
+        }
+        if (id === 'media') {
+            const { MediaLibraryOverlay } = await import('./mediaLibraryOverlay.js');
+            return !!MediaLibraryOverlay.isOpen?.();
+        }
+        if (id === 'backup') {
+            const { ExportImportOverlay } = await import('./exportImportOverlay.js');
+            return !!ExportImportOverlay.isOpen?.();
+        }
+        return false;
     },
 
     /**
@@ -99,8 +155,11 @@ export const ToolsManager = {
     },
 
     renderDropdownMenu() {
+        if (!this.dropdown) return;
         if (!this.registry.length) {
             this.dropdown.innerHTML = '<p class="tool-msg">No tools available. Run node scripts/build-tools-list.mjs after adding tools.</p>';
+            this.renderQuickTools();
+            this.renderManagers();
             return;
         }
 
@@ -116,6 +175,63 @@ export const ToolsManager = {
                 if (targetModule) this.launch(targetModule);
             });
         });
+        this.renderQuickTools();
+        this.renderManagers();
+    },
+
+    renderQuickTools() {
+        if (!this.quickHost) this.quickHost = getAppElementById('tools-header-icons');
+        if (!this.quickHost) return;
+        const tools = QUICK_TOOL_IDS
+            .map((id) => this.registry.find((tool) => tool.id === id))
+            .filter(Boolean);
+        this.quickHost.innerHTML = tools.map((tool) => {
+            const onDesktop = this.isOnDesktop(tool.id);
+            return `<button type="button" class="btn btn--compact btn--icon quick-act-header-btn${onDesktop ? ' active' : ''}" data-quick-tool="${tool.id}" title="${escapeHtml(tool.label)}" aria-label="${escapeHtml(tool.label)}" aria-pressed="${onDesktop ? 'true' : 'false'}">${renderToolIcon(tool.icon)}</button>`;
+        }).join('');
+        this.quickHost.querySelectorAll('[data-quick-tool]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const target = e.currentTarget.getAttribute('data-quick-tool');
+                if (target) this.launch(target);
+            });
+        });
+    },
+
+    renderManagers() {
+        if (!this.managersHost) this.managersHost = getAppElementById('toolbox-managers');
+        if (!this.managersHost) return;
+        const loggedIn = this.isLoggedIn();
+        const visible = MANAGER_LAUNCHERS.filter((entry) => !entry.requiresLogin || loggedIn);
+        if (!visible.length) {
+            this.managersHost.innerHTML = '';
+            return;
+        }
+        const buttonId = { categories: 'btn-manage-categories', media: 'btn-media-library', backup: 'btn-backup-manager' };
+        // Overlay open-state is async (dynamic imports); render closed first,
+        // then repaint active states once known — same tick for warm modules.
+        this.managersHost.innerHTML = `<span class="sidebar-tools__managers-label">Managers</span><span class="sidebar-tools__managers-grid">${visible.map((entry) => {
+            const cls = entry.id === 'backup' ? ' schedule-export-btn' : '';
+            return `<button type="button" id="${buttonId[entry.id]}" class="btn btn--compact btn--icon${cls}" data-tool-manager="${entry.id}" title="${escapeHtml(entry.label)}" aria-label="${escapeHtml(entry.label)}" aria-pressed="false">${entry.icon()}</button>`;
+        }).join('')}</span>`;
+        this.managersHost.querySelectorAll('[data-tool-manager]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = e.currentTarget.getAttribute('data-tool-manager');
+                if (id) this.openManager(id);
+            });
+        });
+        visible.forEach((entry) => {
+            this.managerIsOpen(entry.id).then((open) => {
+                const btn = this.managersHost?.querySelector(`[data-tool-manager="${entry.id}"]`);
+                if (!btn || !open) return;
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+            }).catch(() => {});
+        });
+        import('./scheduledBackup.js')
+            .then(({ ScheduledBackup }) => ScheduledBackup.syncButton())
+            .catch(() => {});
     },
 
     resolveToolModule(module, toolName) {

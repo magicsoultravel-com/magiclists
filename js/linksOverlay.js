@@ -1,5 +1,5 @@
 /**
- * @module {"owns":"Links manager floating panel: folders, add/edit/delete, drag reorder/move, favicon refresh, tile/list views, opt-in thum.io screenshots","related":["linksStore.js","linksModel.js","sidebarLinks.js","desktopFloatChrome.js"],"events":["links:changed","links:previews_changed","links:manage_requested"]}
+ * @module {"owns":"Links manager floating panel: folders, add/edit/delete, drag reorder/move, favicon refresh, tile/list views, opt-in thum.io screenshots, collapsed-header pin slots","related":["linksStore.js","linksModel.js","sidebarLinks.js","desktopFloatChrome.js"],"events":["links:changed","links:previews_changed","links:manage_requested"]}
  */
 import { escapeAttr, escapeHTML } from './domEscape.js';
 import { ACTION_ICONS, CARD_ICONS, FORMAT_ICONS } from './icons.js';
@@ -23,19 +23,24 @@ import {
 } from './linksModel.js';
 import {
     LINKS_CHANGED_EVENT,
+    LINKS_PINNED_IDS_KEY,
+    LINKS_PINNED_LIMIT,
     LINKS_PREVIEWS_CHANGED_EVENT,
     LINKS_PREVIEW_IDS_KEY,
     LINKS_STORAGE_KEY,
     addLink,
     clearAllLinks,
     createFolder,
+    isLinkPinned,
     moveLinkToFolder,
     readLinks,
+    readPinnedLinkIds,
     readPreviewIds,
     removeFolder,
     removeLink,
     renameFolder,
     reorderLinks,
+    setLinkPinned,
     setLinkPreviewEnabled,
     updateLink
 } from './linksStore.js';
@@ -342,8 +347,9 @@ function formatSavedDate(ts) {
     }
 }
 
-function buildTileHtml(link, previewIds, isSelected, faviconTokens = {}) {
+function buildTileHtml(link, previewIds, isSelected, faviconTokens = {}, pinnedIds = new Set()) {
     const title = linkDisplayTitle(link);
+    const pinned = pinnedIds.has(link.id);
     const dragTitle = currentSort === 'manual'
         ? 'Drag to reorder or move to a folder'
         : 'Drag to move to a folder';
@@ -365,6 +371,8 @@ function buildTileHtml(link, previewIds, isSelected, faviconTokens = {}) {
         <span class="links-panel__tile-actions">
             <a class="card-act" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer"
                 data-link-open title="Open in new tab" aria-label="Open ${escapeAttr(title)} in new tab">${CARD_ICONS.externalLink}</a>
+            <button type="button" class="card-act${pinned ? ' is-active' : ''}" data-link-pin aria-pressed="${pinned ? 'true' : 'false'}"
+                title="${pinned ? 'Remove from collapsed header' : 'Pin to collapsed header'}" aria-label="${pinned ? `Remove ${escapeAttr(title)} from collapsed header` : `Pin ${escapeAttr(title)} to collapsed header`}">${pinned ? CARD_ICONS.unpin : CARD_ICONS.pin}</button>
             <button type="button" class="card-act" data-link-edit title="Edit link" aria-label="Edit ${escapeAttr(title)}">${CARD_ICONS.edit}</button>
             <button type="button" class="card-act" data-link-refresh-favicon title="Refresh favicon" aria-label="Refresh favicon for ${escapeAttr(title)}">${ACTION_ICONS.resetCustomization}</button>
             <button type="button" class="card-act" data-link-delete title="Delete link" aria-label="Delete ${escapeAttr(title)}">${CARD_ICONS.delete}</button>
@@ -565,6 +573,8 @@ function buildDetailHtml(link, previewIds, faviconTokens = {}, folders = []) {
     const host = linkHostLabel(link);
     const previewOn = previewIds.has(link.id);
     const previewLabel = previewOn ? 'Remove screenshot preview' : 'Load screenshot preview';
+    const pinned = isLinkPinned(link.id);
+    const pinLabel = pinned ? 'Remove from collapsed header' : 'Pin to collapsed header';
     const folderId = link.folderId || '';
     return `<div class="links-panel__detail-head">
         <h3 class="links-panel__detail-title">Link details</h3>
@@ -598,6 +608,7 @@ function buildDetailHtml(link, previewIds, faviconTokens = {}, folders = []) {
         </label>
         <div class="links-panel__detail-actions">
             <button type="submit" class="btn btn--compact" data-link-save>${CARD_ICONS.save} Save</button>
+            <button type="button" class="btn btn--compact${pinned ? ' active' : ''}" data-link-pin aria-pressed="${pinned ? 'true' : 'false'}">${pinned ? CARD_ICONS.unpin : CARD_ICONS.pin} ${pinLabel}</button>
             <button type="button" class="btn btn--compact" data-link-preview-toggle>${previewLabel}</button>
             <button type="button" class="btn btn--compact" data-link-refresh-favicon
                 title="Reload this favicon from the site">${ACTION_ICONS.resetCustomization} Refresh favicon</button>
@@ -653,7 +664,7 @@ export const LinksOverlay = {
                 if (this.isOpen()) this.refresh();
                 return;
             }
-            if (e.key !== LINKS_STORAGE_KEY && e.key !== LINKS_PREVIEW_IDS_KEY) return;
+            if (e.key !== LINKS_STORAGE_KEY && e.key !== LINKS_PREVIEW_IDS_KEY && e.key !== LINKS_PINNED_IDS_KEY) return;
             if (this.isOpen()) this.refresh();
         });
 
@@ -802,6 +813,24 @@ export const LinksOverlay = {
                 return;
             }
 
+            const pinBtn = e.target.closest?.('[data-link-pin]');
+            if (pinBtn) {
+                const id = pinBtn.closest('[data-link-id]')?.dataset.linkId
+                    || panel.querySelector('[data-link-edit-form]')?.dataset.linkId;
+                if (id) {
+                    const result = setLinkPinned(id, !isLinkPinned(id));
+                    if (!result.ok) {
+                        showAppToast(result.error);
+                    } else if (result.changed) {
+                        showAppToast(result.ids.includes(id)
+                            ? `Pinned to collapsed header (${result.ids.length}/${LINKS_PINNED_LIMIT})`
+                            : 'Removed from collapsed header');
+                    }
+                    this.refresh();
+                }
+                return;
+            }
+
             const previewToggle = e.target.closest?.('[data-link-preview-toggle]');
             if (previewToggle) {
                 e.preventDefault();
@@ -859,6 +888,7 @@ export const LinksOverlay = {
         const links = sortLinks(linksInFolder(allLinks, currentFolderId), currentSort);
         const visibleFolders = currentFolder ? [] : sortFolders(folders, currentSort);
         const previewIds = new Set(readPreviewIds());
+        const pinnedIds = new Set(readPinnedLinkIds());
         const faviconTokens = readFaviconTokens();
         if (currentSort !== 'manual') clearTileDragState();
         if (!selectedId || !links.some((link) => link.id === selectedId)) {
@@ -897,7 +927,7 @@ export const LinksOverlay = {
                     buildFolderTileHtml(folder, countLinksInFolder(allLinks, folder.id))
                 )).join('');
             const linkTiles = links.map((link) => (
-                buildTileHtml(link, previewIds, link.id === selectedId, faviconTokens)
+                buildTileHtml(link, previewIds, link.id === selectedId, faviconTokens, pinnedIds)
             )).join('');
             const emptyText = currentFolder
                 ? 'This folder is empty. Add a link below or drag one here.'

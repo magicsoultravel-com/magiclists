@@ -11,6 +11,7 @@ import { ACTION_ICONS } from '../icons.js';
 import { LoadingManager } from '../loadingUtils.js';
 import { MagicFocus } from '../magicFocus.js';
 import { renderQuickActions as renderQuickActionsCore } from '../noteQuickActions.js';
+import { ToolsManager } from '../toolsManager.js';
 import { UI } from '../ui.js';
 import { UndoManager } from '../undo.js';
 import { AppState } from './state.js';
@@ -36,7 +37,6 @@ export function renderQuickActions(app) {
                 else await app.switchWorkspaceMode('drawing');
             },
             onAddCategory: () => CategoriesOverlay.open({ focusAdd: true }),
-            onBackupManager: () => ExportImportOverlay.open(),
             onLogout: () => app.executeLogout(),
             onLogin: () => app.executeLoginPrompt(),
             onLayoutReset: async () => {
@@ -51,6 +51,8 @@ export function renderQuickActions(app) {
     });
 
     if (!AppState.user.isLoggedIn && ExportImportOverlay.isOpen()) ExportImportOverlay.close();
+    // Manager launchers (media/backup gating) now live in Tools; repaint on login changes.
+    ToolsManager.renderManagers?.();
 
     // Bind header icons once during the initialization pipeline
     app.setupQuickActionsHeaderListeners();

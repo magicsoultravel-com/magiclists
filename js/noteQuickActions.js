@@ -753,8 +753,6 @@ function bindModalQuickActions(toolbarMount, item, ui, editor) {
  * @param {function} handlers.onToggleOverlay - Toggle overlay click handler
  * @param {function} handlers.onToggleFileCabinet - Toggle file cabinet click handler
  * @param {function} handlers.onToggleDrawing - Toggle drawing mode click handler
- * @param {function} handlers.onAddCategory - Manage categories click handler
- * @param {function} handlers.onBackupManager - Backup &amp; transfer manager click handler
  * @param {function} handlers.onLogout - Logout click handler
  * @param {function} handlers.onLogin - Login click handler
  */
@@ -781,7 +779,6 @@ export function renderQuickActions({
         <button class="btn btn--compact btn--icon ${overlayActive ? 'active' : ''}" id="btn-freeform-toggle" title="${viewTitle}" aria-label="${viewTitle}" aria-pressed="${overlayActive ? 'true' : 'false'}">${viewIcon}</button>
         <button class="btn btn--compact btn--icon ${fileCabinetActive ? 'active' : ''}" id="btn-file-cabinet-toggle" title="${fileCabinetTitle}" aria-label="${fileCabinetTitle}" aria-pressed="${fileCabinetActive ? 'true' : 'false'}">${ACTION_ICONS.viewFileCabinet}</button>
         <button class="btn btn--compact btn--icon ${drawingActive ? 'active' : ''}" id="btn-drawing-mode" title="magicCanvas" aria-label="magicCanvas">${ACTION_ICONS.drawingPencil}</button>
-        <button type="button" class="btn btn--compact btn--icon" id="btn-manage-categories" title="Manage categories" aria-label="Manage categories"></button>
     `;
 
     const historyGroup = `
@@ -808,21 +805,12 @@ export function renderQuickActions({
             <button type="button" class="btn btn--compact btn--block" id="btn-auth-login">Login</button>`;
     } else {
         const accountGroup = `
-            <button type="button" class="btn btn--compact btn--icon" id="btn-media-library" title="Open media library" aria-label="Open media library">${ACTION_ICONS.mediaLibrary}</button>
-            <button type="button" class="btn btn--compact btn--icon schedule-export-btn" id="btn-backup-manager" title="Backup &amp; transfer" aria-label="Backup and transfer"><span class="schedule-export-btn__icon">${ACTION_ICONS.backupManager}</span></button>
             <button type="button" class="btn btn--compact btn--icon btn--icon-danger" id="btn-auth-logout" title="Logout" aria-label="Logout">${ACTION_ICONS.logout}</button>
         `;
         zone.innerHTML = `${workspaceGroup}${historyGroup}${displayGroup}${layoutGroup}${shellGroup}${accountGroup}`;
     }
 
     bindQuickActionHandlers(handlers);
-
-    // The tray is rebuilt on every board/login render, which drops the scheduled
-    // backup ring the scheduler injected into #btn-backup-manager. Repaint it on
-    // the fresh button immediately instead of waiting for the next 500ms tick.
-    import('./scheduledBackup.js')
-        .then(({ ScheduledBackup }) => ScheduledBackup.syncButton())
-        .catch(() => {});
 }
 
 function bindQuickActionHandlers(handlers = {}) {
@@ -830,8 +818,6 @@ function bindQuickActionHandlers(handlers = {}) {
         onToggleOverlay,
         onToggleFileCabinet,
         onToggleDrawing,
-        onAddCategory,
-        onBackupManager,
         onLogout,
         onLogin,
         onLayoutReset
@@ -854,17 +840,9 @@ function bindQuickActionHandlers(handlers = {}) {
     BoardSort.rebindTrigger();
     Fullscreen.rebindMainButton();
 
-    const manageCategoriesBtn = document.getElementById('btn-manage-categories');
-    if (manageCategoriesBtn) manageCategoriesBtn.innerHTML = ACTION_ICONS.category;
-
     document.getElementById('btn-freeform-toggle')?.addEventListener('click', onToggleOverlay);
     document.getElementById('btn-file-cabinet-toggle')?.addEventListener('click', onToggleFileCabinet);
     document.getElementById('btn-drawing-mode')?.addEventListener('click', onToggleDrawing);
-    document.getElementById('btn-manage-categories')?.addEventListener('click', onAddCategory);
-    document.getElementById('btn-media-library')?.addEventListener('click', () => {
-        MediaLibraryOverlay.open();
-    });
-    document.getElementById('btn-backup-manager')?.addEventListener('click', onBackupManager);
     document.getElementById('btn-auth-logout')?.addEventListener('click', onLogout);
     document.getElementById('btn-auth-login')?.addEventListener('click', onLogin);
     document.getElementById('btn-layout-reset')?.addEventListener('click', onLayoutReset);
