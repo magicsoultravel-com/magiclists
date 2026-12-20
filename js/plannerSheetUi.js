@@ -58,6 +58,24 @@ function renderStructActions({ canRemove }) {
         </span>`;
 }
 
+/**
+ * Pack-scoped +/− line controls. Rendered on the pack head row and, when the
+ * pack has children, again on the bottom (last child) row of the block.
+ * `data-row` always carries the pack parent row index so the shared click
+ * handlers work unchanged from either row.
+ * @param {number} packRow
+ * @param {{ canRemove?: boolean, tail?: boolean }} [opts]
+ * @returns {string}
+ */
+function renderPackLinesHtml(packRow, { canRemove = true, tail = false } = {}) {
+    const disabled = canRemove ? '' : ' disabled';
+    const tailClass = tail ? ' planner-pack-lines--tail' : '';
+    return `<span class="planner-pack-lines${tailClass}" role="group" aria-label="Work pack lines">
+            <button type="button" class="planner-pack-line-btn" data-planner-pack-add data-row="${packRow}" title="Add line" aria-label="Add line">${ACTION_ICONS.plus}</button>
+            <button type="button" class="planner-pack-line-btn" data-planner-pack-remove data-row="${packRow}" title="Remove last line" aria-label="Remove last line"${disabled}>${ACTION_ICONS.minus}</button>
+        </span>`;
+}
+
 function formatPlannerDatetimeLabel(value) {
     const parts = parseStoredDateTime(value);
     if (!parts.date) return '';
@@ -155,10 +173,12 @@ export function renderPlannerSheetHtml(planner, { canEdit = false } = {}) {
         const hidden = isPlannerRowHidden(planner, r);
         const collapsed = isPack && isPlannerTablePackCollapsed(planner, r);
         // Hide table-collapsed children from the sheet body (WBS/chart fold is separate).
-        if (level === 1) {
-            const packParent = getPlannerPackParentRow(planner, r);
-            if (packParent >= 0 && isPlannerTablePackCollapsed(planner, packParent)) continue;
-        }
+        const packParent = level === 1 ? getPlannerPackParentRow(planner, r) : -1;
+        if (packParent >= 0 && isPlannerTablePackCollapsed(planner, packParent)) continue;
+        // Bottom row of a pack block — carries its own +/− so lines can grow from the tail.
+        const isPackTail = canEdit
+            && packParent >= 0
+            && r === getPlannerRowBlock(planner, packParent).end - 1;
         const levelClass = level === 1 ? ' is-child' : (isPack ? ' is-pack' : '');
         const hiddenClass = hidden ? ' is-row-hidden' : '';
         const packHeadAttr = isPack
@@ -197,10 +217,7 @@ export function renderPlannerSheetHtml(planner, { canEdit = false } = {}) {
                     const pressed = isPack ? 'true' : 'false';
                     const packToggle = `<button type="button" class="planner-pack-toggle" data-planner-pack-toggle data-row="${r}" title="${isPack ? 'Convert to single task' : 'Convert to work pack'}" aria-label="${isPack ? 'Convert to single task' : 'Convert to work pack'}" aria-pressed="${pressed}">${PLANNER_PACK_ICON}</button>`;
                     const packLines = isPack
-                        ? `<span class="planner-pack-lines" role="group" aria-label="Work pack lines">
-                            <button type="button" class="planner-pack-line-btn" data-planner-pack-add data-row="${r}" title="Add line" aria-label="Add line">${ACTION_ICONS.plus}</button>
-                            <button type="button" class="planner-pack-line-btn" data-planner-pack-remove data-row="${r}" title="Remove last line" aria-label="Remove last line"${childCount ? '' : ' disabled'}>${ACTION_ICONS.minus}</button>
-                        </span>`
+                        ? renderPackLinesHtml(r, { canRemove: !!childCount })
                         : '';
                     body += renderTextCell(value, r, c, canEdit, {
                         key: colDef.key,
@@ -210,6 +227,12 @@ export function renderPlannerSheetHtml(planner, { canEdit = false } = {}) {
                 } else {
                     body += renderTextCell(value, r, c, canEdit, { key: colDef.key, packLeading });
                 }
+            } else if (colDef.key === 'name' && isPackTail) {
+                // Bottom child of a pack: same +/− as the head row, bound to the pack parent.
+                body += renderTextCell(value, r, c, canEdit, {
+                    key: colDef.key,
+                    packToggle: renderPackLinesHtml(packParent, { tail: true })
+                });
             } else {
                 body += renderTextCell(value, r, c, canEdit, { key: colDef.key });
             }

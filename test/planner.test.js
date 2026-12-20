@@ -1018,6 +1018,33 @@ describe('planner WBS and work packs', () => {
         assert.equal(isPlannerRowPack(planner, 0), true);
     });
 
+    it('pack line +/− also render on the bottom child row of a pack', () => {
+        const planner = createEmptyPlanner();
+        setPlannerField(planner.sheet, 0, 'name', 'Pack');
+        togglePlannerWorkPack(planner, 0);
+        addPlannerPackChild(planner, 0);
+        setPlannerField(planner.sheet, 1, 'name', 'Child');
+
+        const html = buildNotePlannerSectionHtml({ id: 'n-tail', planner }, { canEdit: true });
+        // Head row + bottom child row both carry pack line controls pointed at the pack parent.
+        assert.equal(html.match(/data-planner-pack-add/g).length, 2);
+        const childRow = html.match(/data-planner-row-index="1"[\s\S]*?<\/tr>/)[0];
+        assert.ok(childRow.includes('planner-pack-lines--tail'));
+        assert.ok(childRow.includes('data-planner-pack-add data-row="0"'));
+        assert.ok(childRow.includes('data-planner-pack-remove data-row="0"'));
+
+        // Collapsed pack: children hidden from the sheet, controls only on the head row.
+        setPlannerTablePackCollapsed(planner, 0, true);
+        const collapsedHtml = buildNotePlannerSectionHtml({ id: 'n-tail2', planner }, { canEdit: true });
+        assert.equal(collapsedHtml.match(/data-planner-pack-add/g).length, 1);
+        assert.ok(!collapsedHtml.includes('planner-pack-lines--tail'));
+
+        // Read-only view: no pack line controls anywhere.
+        const roHtml = buildNotePlannerSectionHtml({ id: 'n-tail3', planner }, { canEdit: false });
+        assert.ok(!roHtml.includes('data-planner-pack-add'));
+        assert.ok(!roHtml.includes('planner-pack-lines--tail'));
+    });
+
     it('table pack collapse is independent from WBS/chart pack collapse', () => {
         const planner = createEmptyPlanner();
         setPlannerField(planner.sheet, 0, 'name', 'Pack');

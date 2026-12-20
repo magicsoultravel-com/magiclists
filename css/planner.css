@@ -2129,7 +2129,12 @@ textarea.planner-wbs__card-comment:focus {
     opacity: 0;
 }
 
-.planner-grid__row.is-pack:hover .planner-pack-lines,
+/* Bottom-row variant: no pack toggle sits to its right, so hug the cell edge. */
+.planner-pack-lines--tail {
+    right: 0.1rem;
+}
+
+.planner-grid__row:hover .planner-pack-lines,
 .planner-cell--name:focus-within .planner-pack-lines {
     opacity: 1;
 }
