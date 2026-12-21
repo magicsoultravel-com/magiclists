@@ -11,6 +11,7 @@ import {
     addPlannerRow,
     removePlannerRow,
     movePlannerRow,
+    movePlannerRowRelative,
     adoptPlannerRowIntoPack,
     parsePredecessorIds,
     getPlannerField,
@@ -1114,6 +1115,85 @@ describe('planner WBS and work packs', () => {
         assert.equal(getPlannerField(planner.sheet, 1, 'name'), 'Guest');
         assert.equal(getPlannerField(planner.sheet, 2, 'name'), 'GuestKid');
         assert.deepEqual(buildPlannerOutlineLabels(planner).slice(0, 3), ['1', '1a', '1b']);
+    });
+
+    it('movePlannerRowRelative inserts before and after a pack block', () => {
+        const planner = createEmptyPlanner();
+        setPlannerField(planner.sheet, 0, 'name', 'Pack');
+        togglePlannerWorkPack(planner, 0);
+        addPlannerPackChild(planner, 0);
+        setPlannerField(planner.sheet, 1, 'name', 'PackKid');
+        setPlannerField(planner.sheet, 2, 'name', 'Solo');
+        assert.equal(movePlannerRowRelative(planner, 2, 0, { asRoot: true }), true);
+        assert.equal(getPlannerField(planner.sheet, 0, 'name'), 'Solo');
+        assert.equal(getPlannerField(planner.sheet, 1, 'name'), 'Pack');
+        assert.equal(getPlannerField(planner.sheet, 2, 'name'), 'PackKid');
+        assert.equal(getPlannerRowLevel(planner, 0), 0);
+        assert.equal(getPlannerRowLevel(planner, 2), 1);
+        // "after" a pack head means after its whole block.
+        assert.equal(movePlannerRowRelative(planner, 0, 1, { after: true, asRoot: true }), true);
+        assert.equal(getPlannerField(planner.sheet, 0, 'name'), 'Pack');
+        assert.equal(getPlannerField(planner.sheet, 1, 'name'), 'PackKid');
+        assert.equal(getPlannerField(planner.sheet, 2, 'name'), 'Solo');
+        assert.equal(getPlannerRowLevel(planner, 1), 1);
+        assert.equal(getPlannerRowLevel(planner, 2), 0);
+    });
+
+    it('movePlannerRowRelative extracts a child to root between packs', () => {
+        const planner = createEmptyPlanner();
+        setPlannerField(planner.sheet, 0, 'name', 'P');
+        togglePlannerWorkPack(planner, 0);
+        addPlannerPackChild(planner, 0);
+        setPlannerField(planner.sheet, 1, 'name', 'c');
+        setPlannerField(planner.sheet, 2, 'name', 'P2');
+        togglePlannerWorkPack(planner, 2);
+        // Slot after P's block equals the slot before P2 — order identical, level pops.
+        assert.equal(movePlannerRowRelative(planner, 1, 0, { after: true }), false);
+        assert.equal(getPlannerRowLevel(planner, 1), 1);
+        assert.equal(movePlannerRowRelative(planner, 1, 0, { after: true, asRoot: true }), true);
+        assert.equal(getPlannerField(planner.sheet, 0, 'name'), 'P');
+        assert.equal(getPlannerField(planner.sheet, 1, 'name'), 'c');
+        assert.equal(getPlannerField(planner.sheet, 2, 'name'), 'P2');
+        assert.equal(getPlannerRowLevel(planner, 1), 0);
+        assert.equal(getPlannerRowLevel(planner, 2), 0);
+    });
+
+    it('movePlannerRowRelative reorders siblings inside a pack without outdenting', () => {
+        const planner = createEmptyPlanner();
+        setPlannerField(planner.sheet, 0, 'name', 'P');
+        togglePlannerWorkPack(planner, 0);
+        addPlannerPackChild(planner, 0);
+        addPlannerPackChild(planner, 0);
+        setPlannerField(planner.sheet, 1, 'name', 'c1');
+        setPlannerField(planner.sheet, 2, 'name', 'c2');
+        assert.equal(movePlannerRowRelative(planner, 2, 1), true);
+        assert.equal(getPlannerField(planner.sheet, 1, 'name'), 'c2');
+        assert.equal(getPlannerField(planner.sheet, 2, 'name'), 'c1');
+        assert.equal(getPlannerRowLevel(planner, 1), 1);
+        assert.equal(getPlannerRowLevel(planner, 2), 1);
+        assert.equal(getPlannerPackParentRow(planner, 1), 0);
+        assert.equal(getPlannerPackParentRow(planner, 2), 0);
+        // Boundary slot without extraction is a no-op.
+        assert.equal(movePlannerRowRelative(planner, 2, 0, { after: true }), false);
+    });
+
+    it('movePlannerRowRelative rejects targets inside the block and remaps Pred tokens', () => {
+        const planner = createEmptyPlanner();
+        setPlannerField(planner.sheet, 0, 'name', 'P');
+        togglePlannerWorkPack(planner, 0);
+        addPlannerPackChild(planner, 0);
+        setPlannerField(planner.sheet, 1, 'name', 'c');
+        assert.equal(movePlannerRowRelative(planner, 0, 1, { after: true }), false);
+
+        const plain = createEmptyPlanner();
+        setPlannerField(plain.sheet, 0, 'name', 'A');
+        setPlannerField(plain.sheet, 1, 'name', 'B');
+        setPlannerField(plain.sheet, 1, 'pred', '1');
+        assert.equal(movePlannerRowRelative(plain, 1, 0), true);
+        assert.equal(getPlannerField(plain.sheet, 0, 'name'), 'B');
+        assert.equal(getPlannerField(plain.sheet, 1, 'name'), 'A');
+        // B's pred pointed at A (old outline 1); A is now row 2.
+        assert.equal(getPlannerField(plain.sheet, 0, 'pred'), '2');
     });
 
     it('pack children inherit parent category and render locked in sheet', () => {

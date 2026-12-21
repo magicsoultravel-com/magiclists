@@ -843,6 +843,16 @@
     background: color-mix(in srgb, var(--accent, #5b8def) 12%, transparent);
 }
 
+.planner-grid tr.is-drop-before > th,
+.planner-grid tr.is-drop-before > td {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--accent, #5b8def) 85%, transparent);
+}
+
+.planner-grid tr.is-drop-after > th,
+.planner-grid tr.is-drop-after > td {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent, #5b8def) 85%, transparent);
+}
+
 .planner-gantt__board {
     display: flex;
     align-items: stretch;

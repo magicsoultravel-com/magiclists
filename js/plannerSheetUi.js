@@ -38,7 +38,7 @@ import {
     syncPlannerPackChildCategories,
     addPlannerRow,
     removePlannerRow,
-    movePlannerRow,
+    movePlannerRowRelative,
     adoptPlannerRowIntoPack
 } from './planner.js';
 
@@ -910,8 +910,43 @@ export function bindSheet(ctx) {
         flushPlannerCommit();
     });
 
-    // Table row HTML5 reorder
+    // Table row HTML5 reorder — positional drops (before/after), pack adopt, outdent.
     let dragFrom = null;
+    let dragTarget = -1;
+    let dragZone = '';
+    let dragKey = '';
+    let dragRowEl = null;
+    let dragHoverEl = null;
+    let dragHoverClasses = [];
+
+    const clearDragHover = () => {
+        if (dragHoverEl) dragHoverEl.classList.remove(...dragHoverClasses);
+        dragHoverEl = null;
+        dragHoverClasses = [];
+    };
+    const setDragHover = (el, classes) => {
+        if (dragHoverEl === el && dragHoverClasses.join(' ') === classes.join(' ')) return;
+        clearDragHover();
+        if (!el) return;
+        el.classList.add(...classes);
+        dragHoverEl = el;
+        dragHoverClasses = classes;
+    };
+    const resetDragState = () => {
+        clearDragHover();
+        dragRowEl?.classList.remove('is-dragging');
+        dragRowEl = null;
+        dragFrom = null;
+        dragTarget = -1;
+        dragZone = '';
+        dragKey = '';
+    };
+    const dropIndicatorClasses = (zone, isActionsRow) => {
+        if (isActionsRow) return ['is-drop-before'];
+        if (zone === 'into') return ['is-drag-over', 'is-drag-over-pack'];
+        if (zone === 'before') return ['is-drop-before'];
+        return ['is-drop-after'];
+    };
     section.addEventListener('dragstart', (e) => {
         if (e.target.closest?.('[data-planner-kanban-card], [data-planner-wbs-card]')) {
             e.preventDefault();
@@ -920,63 +955,97 @@ export function bindSheet(ctx) {
         const head = e.target.closest('.planner-row-head[data-planner-row]');
         if (!head || !section.contains(head)) return;
         dragFrom = Number(head.dataset.plannerRow);
+        dragTarget = -1;
+        dragZone = '';
+        dragKey = '';
+        dragRowEl = head.closest('tr');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', String(dragFrom));
-        head.closest('tr')?.classList.add('is-dragging');
+        dragRowEl?.classList.add('is-dragging');
     });
     section.addEventListener('dragover', (e) => {
-        const row = e.target.closest('tr[data-planner-row-index]');
-        if (!row || !section.contains(row) || dragFrom == null) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        section.querySelectorAll('tr.is-drag-over, tr.is-drag-over-pack').forEach((el) => {
-            el.classList.remove('is-drag-over', 'is-drag-over-pack');
-        });
-        row.classList.add('is-drag-over');
-        const toIndex = Number(row.dataset.plannerRowIndex);
-        if (
-            Number.isFinite(toIndex)
-            && item.planner
-            && isPlannerRowPack(item.planner, toIndex)
-            && getPlannerRowLevel(item.planner, toIndex) === 0
-            && toIndex !== dragFrom
-            && getPlannerPackParentRow(item.planner, dragFrom) !== toIndex
-        ) {
-            row.classList.add('is-drag-over-pack');
+        if (dragFrom == null || !item.planner) return;
+        const row = e.target.closest?.('tr[data-planner-row-index], tr.planner-grid__actions-row');
+        if (!row || !section.contains(row)) return;
+        const rows = item.planner.sheet?.rows || 0;
+        const isActionsRow = row.classList.contains('planner-grid__actions-row');
+        const toIndex = isActionsRow ? rows - 1 : Number(row.dataset.plannerRowIndex);
+        if (!Number.isFinite(toIndex) || toIndex < 0 || toIndex >= rows) return;
+
+        // A root/pack drag over a pack's child rows targets the enclosing pack block,
+        // never a slot between siblings (that would split or steal the pack's children).
+        let target = toIndex;
+        let snapped = false;
+        if (getPlannerRowLevel(item.planner, dragFrom) !== 1
+            && getPlannerRowLevel(item.planner, toIndex) === 1) {
+            const packParent = getPlannerPackParentRow(item.planner, toIndex);
+            if (packParent >= 0) {
+                target = packParent;
+                snapped = true;
+            }
         }
-    });
-    section.addEventListener('drop', (e) => {
-        const row = e.target.closest('tr[data-planner-row-index]');
-        if (!row || !section.contains(row) || dragFrom == null) return;
-        e.preventDefault();
-        const toIndex = Number(row.dataset.plannerRowIndex);
-        section.querySelectorAll('tr.is-drag-over, tr.is-drag-over-pack, tr.is-dragging').forEach((el) => {
-            el.classList.remove('is-drag-over', 'is-drag-over-pack', 'is-dragging');
-        });
-        if (!Number.isFinite(toIndex) || toIndex === dragFrom) {
-            dragFrom = null;
+
+        const src = getPlannerRowBlock(item.planner, dragFrom);
+        if (target >= src.start && target < src.end) {
+            clearDragHover();
+            dragTarget = -1;
+            dragZone = '';
+            dragKey = '';
             return;
         }
-        const from = dragFrom;
-        dragFrom = null;
-        mutate((it) => {
-            const packDrop = isPlannerRowPack(it.planner, toIndex)
-                && getPlannerRowLevel(it.planner, toIndex) === 0;
-            if (packDrop) {
-                if (!adoptPlannerRowIntoPack(it.planner, from, toIndex)) {
-                    // Already a child of this pack (or invalid) — leave order alone.
+
+        let zone = 'after';
+        if (!isActionsRow) {
+            const rect = row.getBoundingClientRect();
+            const ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 1;
+            const isPackHead = !snapped
+                && isPlannerRowPack(item.planner, toIndex)
+                && getPlannerRowLevel(item.planner, toIndex) === 0;
+            if (isPackHead) {
+                if (ratio < 1 / 3) zone = 'before';
+                else if (ratio > 2 / 3) zone = 'after';
+                else {
+                    const canAdopt = toIndex !== dragFrom
+                        && getPlannerPackParentRow(item.planner, dragFrom) !== toIndex;
+                    zone = canAdopt ? 'into' : (ratio < 0.5 ? 'before' : 'after');
                 }
             } else {
-                movePlannerRow(it.planner, from, toIndex);
+                zone = ratio < 0.5 ? 'before' : 'after';
+            }
+        }
+
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const key = `${target}:${zone}`;
+        if (key === dragKey) return;
+        dragKey = key;
+        dragTarget = target;
+        dragZone = zone;
+        setDragHover(row, dropIndicatorClasses(zone, isActionsRow));
+    });
+    section.addEventListener('drop', (e) => {
+        if (dragFrom == null || !item.planner) return;
+        const row = e.target.closest?.('tr[data-planner-row-index], tr.planner-grid__actions-row');
+        if (!row || !section.contains(row)) return;
+        e.preventDefault();
+        const from = dragFrom;
+        const target = dragTarget;
+        const zone = dragZone;
+        resetDragState();
+        if (!Number.isFinite(from) || !Number.isFinite(target) || target < 0 || !zone) return;
+        const after = zone === 'after';
+        mutate((it) => {
+            if (zone === 'into') {
+                adoptPlannerRowIntoPack(it.planner, from, target);
+            } else {
+                const asRoot = getPlannerRowLevel(it.planner, target) === 0;
+                movePlannerRowRelative(it.planner, from, target, { after, asRoot });
             }
         }, { skipRerender: true, refreshGantt: true });
         refresh();
     });
     section.addEventListener('dragend', () => {
-        dragFrom = null;
-        section.querySelectorAll('tr.is-drag-over, tr.is-drag-over-pack, tr.is-dragging').forEach((el) => {
-            el.classList.remove('is-drag-over', 'is-drag-over-pack', 'is-dragging');
-        });
+        resetDragState();
     });
 
     // Column resize

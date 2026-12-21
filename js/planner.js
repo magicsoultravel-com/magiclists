@@ -626,6 +626,57 @@ export function syncPlannerPackChildCategories(planner, packRow) {
 }
 
 /**
+ * Apply a new row order: rebuild cells, assign rowIds, run the caller's hierarchy hook,
+ * then remap Pred outline tokens to the new labels. Returns false if ids cannot be mapped.
+ * @param {object} planner
+ * @param {string[]} orderIds — row ids in the new top-to-bottom order
+ * @param {{ adjustLevels?: () => void }} [opts]
+ * @returns {boolean}
+ */
+function applyPlannerRowOrder(planner, orderIds, { adjustLevels } = {}) {
+    const sheet = planner.sheet;
+    const rows = sheet.rows || 0;
+    const idToOldRow = new Map(planner.rowIds.map((id, i) => [String(id), i]));
+    const order = orderIds.map((id) => idToOldRow.get(String(id)));
+    if (order.some((v) => v == null)) return false;
+
+    const oldLabels = buildPlannerOutlineLabels(planner);
+    const oldToNew = new Map();
+    order.forEach((oldRow, newRow) => oldToNew.set(oldRow, newRow));
+
+    const nextCells = {};
+    const predCol = PLANNER_COLUMNS.findIndex((c) => c.key === 'pred');
+    for (let newRow = 0; newRow < rows; newRow++) {
+        const oldRow = order[newRow];
+        for (let c = 0; c < PLANNER_COL_COUNT; c++) {
+            const val = getCellValue(sheet, oldRow, c);
+            if (String(val || '').trim()) nextCells[`${newRow}:${c}`] = { v: String(val) };
+        }
+    }
+    sheet.cells = nextCells;
+    planner.rowIds = orderIds.map(String);
+
+    adjustLevels?.();
+
+    const newLabels = buildPlannerOutlineLabels(planner);
+    const oldLabelToNewLabel = new Map();
+    for (let oldRow = 0; oldRow < oldLabels.length; oldRow++) {
+        const newRow = oldToNew.get(oldRow);
+        if (newRow == null) continue;
+        oldLabelToNewLabel.set(String(oldLabels[oldRow]).toLowerCase(), newLabels[newRow]);
+    }
+    for (let r = 0; r < rows; r++) {
+        const raw = getCellValue(sheet, r, predCol);
+        if (!raw) continue;
+        const next = parsePredecessorIds(raw)
+            .map((tok) => oldLabelToNewLabel.get(String(tok).toLowerCase()) || tok)
+            .join(', ');
+        setCellValue(sheet, r, predCol, next);
+    }
+    return true;
+}
+
+/**
  * Move a row (or pack block) under a work-pack parent as child line(s).
  * Dropping a pack flattens it: former pack + its children become siblings under the target.
  * @param {object} planner
@@ -652,9 +703,6 @@ export function adoptPlannerRowIntoPack(planner, fromRow, packRow) {
     if (getPlannerPackParentRow(planner, fromRow) === packRow) return false;
 
     const movedIds = planner.rowIds.slice(src.start, src.end).map(String);
-    const oldLabels = buildPlannerOutlineLabels(planner);
-    const idToOldRow = new Map(planner.rowIds.map((id, i) => [String(id), i]));
-
     const orderIds = planner.rowIds.map(String).filter((id) => !movedIds.includes(id));
     const packIdx = orderIds.indexOf(packId);
     if (packIdx < 0) return false;
@@ -668,49 +716,20 @@ export function adoptPlannerRowIntoPack(planner, fromRow, packRow) {
     }
     orderIds.splice(insertAt, 0, ...movedIds);
 
-    const order = orderIds.map((id) => idToOldRow.get(id));
-    if (order.some((v) => v == null)) return false;
-
-    const oldToNew = new Map();
-    order.forEach((oldRow, newRow) => oldToNew.set(oldRow, newRow));
-
-    const nextCells = {};
-    const predCol = PLANNER_COLUMNS.findIndex((c) => c.key === 'pred');
-    for (let newRow = 0; newRow < rows; newRow++) {
-        const oldRow = order[newRow];
-        for (let c = 0; c < PLANNER_COL_COUNT; c++) {
-            const val = getCellValue(sheet, oldRow, c);
-            if (String(val || '').trim()) nextCells[`${newRow}:${c}`] = { v: String(val) };
+    const applied = applyPlannerRowOrder(planner, orderIds, {
+        adjustLevels: () => {
+            if (!planner.rowLevelById) planner.rowLevelById = {};
+            if (!planner.rowPackById) planner.rowPackById = {};
+            for (const mid of movedIds) {
+                delete planner.rowPackById[mid];
+                delete planner.rowCollapsedById?.[mid];
+                delete planner.tablePackCollapsedById?.[mid];
+                delete planner.rowHiddenById?.[mid];
+                planner.rowLevelById[mid] = 1;
+            }
         }
-    }
-    sheet.cells = nextCells;
-    planner.rowIds = orderIds;
-
-    if (!planner.rowLevelById) planner.rowLevelById = {};
-    if (!planner.rowPackById) planner.rowPackById = {};
-    for (const mid of movedIds) {
-        delete planner.rowPackById[mid];
-        delete planner.rowCollapsedById?.[mid];
-        delete planner.tablePackCollapsedById?.[mid];
-        delete planner.rowHiddenById?.[mid];
-        planner.rowLevelById[mid] = 1;
-    }
-
-    const newLabels = buildPlannerOutlineLabels(planner);
-    const oldLabelToNewLabel = new Map();
-    for (let oldRow = 0; oldRow < oldLabels.length; oldRow++) {
-        const newRow = oldToNew.get(oldRow);
-        if (newRow == null) continue;
-        oldLabelToNewLabel.set(String(oldLabels[oldRow]).toLowerCase(), newLabels[newRow]);
-    }
-    for (let r = 0; r < rows; r++) {
-        const raw = getCellValue(sheet, r, predCol);
-        if (!raw) continue;
-        const next = parsePredecessorIds(raw)
-            .map((tok) => oldLabelToNewLabel.get(String(tok).toLowerCase()) || tok)
-            .join(', ');
-        setCellValue(sheet, r, predCol, next);
-    }
+    });
+    if (!applied) return false;
 
     const newPackRow = planner.rowIds.indexOf(packId);
     delete planner.tablePackCollapsedById?.[packId];
@@ -1229,7 +1248,6 @@ export function movePlannerRow(planner, fromIndex, toIndex) {
     const blockLen = block.end - block.start;
     if (blockLen <= 0) return false;
 
-    const oldLabels = buildPlannerOutlineLabels(planner);
     const order = Array.from({ length: rows }, (_, i) => i);
     const moved = order.splice(block.start, blockLen);
     // Match legacy single-row splice(toIndex) semantics after removal.
@@ -1237,43 +1255,71 @@ export function movePlannerRow(planner, fromIndex, toIndex) {
     if (insertAt > block.start) insertAt = insertAt - blockLen + 1;
     insertAt = Math.max(0, Math.min(order.length, insertAt));
     order.splice(insertAt, 0, ...moved);
-
     if (order.every((v, i) => v === i)) return false;
 
-    const oldToNew = new Map();
-    order.forEach((oldRow, newRow) => oldToNew.set(oldRow, newRow));
-
-    const nextCells = {};
-    const predCol = PLANNER_COLUMNS.findIndex((c) => c.key === 'pred');
-    const nextRowIds = order.map((oldRow) => String(planner.rowIds[oldRow]));
-
-    for (let newRow = 0; newRow < rows; newRow++) {
-        const oldRow = order[newRow];
-        for (let c = 0; c < PLANNER_COL_COUNT; c++) {
-            const val = getCellValue(sheet, oldRow, c);
-            if (String(val || '').trim()) nextCells[`${newRow}:${c}`] = { v: String(val) };
-        }
-    }
-    sheet.cells = nextCells;
-    planner.rowIds = nextRowIds;
-
-    const newLabels = buildPlannerOutlineLabels(planner);
-    const oldLabelToNewLabel = new Map();
-    for (let oldRow = 0; oldRow < oldLabels.length; oldRow++) {
-        const newRow = oldToNew.get(oldRow);
-        if (newRow == null) continue;
-        oldLabelToNewLabel.set(String(oldLabels[oldRow]).toLowerCase(), newLabels[newRow]);
-    }
-    for (let r = 0; r < rows; r++) {
-        const raw = getCellValue(sheet, r, predCol);
-        if (!raw) continue;
-        const next = parsePredecessorIds(raw)
-            .map((tok) => oldLabelToNewLabel.get(String(tok).toLowerCase()) || tok)
-            .join(', ');
-        setCellValue(sheet, r, predCol, next);
-    }
+    const orderIds = order.map((oldRow) => String(planner.rowIds[oldRow]));
+    if (!applyPlannerRowOrder(planner, orderIds)) return false;
 
     pruneKanbanOrphanKeys(planner);
+    assertPlannerRowIdInvariant(planner);
+    return true;
+}
+
+/**
+ * Move a row (or pack block) to a positional slot before/after targetRow.
+ * "after" a pack head means after its whole block. asRoot clears the level-1 marker on
+ * moved children so they land as root rows (explicit user outdent; repair never demotes).
+ * @param {object} planner
+ * @param {number} fromIndex
+ * @param {number} targetRow
+ * @param {{ after?: boolean, asRoot?: boolean }} [opts]
+ * @returns {boolean}
+ */
+export function movePlannerRowRelative(planner, fromIndex, targetRow, opts = {}) {
+    if (!isPlannerWritable(planner)) return false;
+    const sheet = planner.sheet;
+    const rows = sheet.rows || 0;
+    if (!Number.isFinite(fromIndex) || !Number.isFinite(targetRow)) return false;
+    if (fromIndex < 0 || fromIndex >= rows || targetRow < 0 || targetRow >= rows) return false;
+    const after = !!opts.after;
+    const asRoot = !!opts.asRoot;
+
+    const src = getPlannerRowBlock(planner, fromIndex);
+    const srcLen = src.end - src.start;
+    if (srcLen <= 0) return false;
+    if (targetRow >= src.start && targetRow < src.end) return false;
+
+    const tgt = getPlannerRowBlock(planner, targetRow);
+    const slot = after ? tgt.end : tgt.start;
+
+    const movedIds = planner.rowIds.slice(src.start, src.end).map(String);
+    const orderIds = planner.rowIds.map(String);
+    orderIds.splice(src.start, srcLen);
+    const insertAt = slot > src.start ? slot - srcLen : slot;
+    orderIds.splice(insertAt, 0, ...movedIds);
+
+    const sameOrder = orderIds.every((id, i) => id === String(planner.rowIds[i]));
+    const extracts = asRoot
+        && movedIds.some((id) => (Number(planner.rowLevelById?.[id]) || 0) === 1);
+    if (sameOrder && !extracts) return false;
+
+    const applied = applyPlannerRowOrder(planner, orderIds, {
+        adjustLevels: () => {
+            if (!extracts) return;
+            for (const mid of movedIds) {
+                if ((Number(planner.rowLevelById?.[mid]) || 0) !== 1) continue;
+                delete planner.rowLevelById[mid];
+                delete planner.rowPackById?.[mid];
+                delete planner.rowHiddenById?.[mid];
+                delete planner.rowCollapsedById?.[mid];
+                delete planner.tablePackCollapsedById?.[mid];
+            }
+        }
+    });
+    if (!applied) return false;
+
+    pruneKanbanOrphanKeys(planner);
+    repairPlannerHierarchy(planner);
     assertPlannerRowIdInvariant(planner);
     return true;
 }
