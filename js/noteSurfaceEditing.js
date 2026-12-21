@@ -577,6 +577,11 @@ export function bindNoteEditorShell(root, item, {
     const shell = root?.querySelector?.('.editor-note-shell') || root;
     if (!shell || !item) return;
 
+    // Inline note highlight palette (content + step-text only).
+    import('./noteHighlightPalette.js').then(({ initNoteHighlightPalette }) => {
+        initNoteHighlightPalette(shell, item);
+    }).catch(() => {});
+
     const interactionOptions = {
         refresh,
         localOnly,

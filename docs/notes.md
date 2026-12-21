@@ -52,12 +52,24 @@ does not, so it is the one that silently falls behind.
 | concern | module |
 | --- | --- |
 | inline rich text | `js/richText.js` |
+| inline text highlights (content + step-text only) | `js/richText.js` (whitelist), `js/noteHighlightPalette.js` (selection palette + range wrap) |
 | checklist ops, drag, collapse | `js/noteSurfaceChecklist.js` + `js/noteSurfaceChecklist/` |
 | sheet ↔ text conversion | `js/noteBodyConversion.js` |
 | attachments UI | `js/noteAttachmentsUi.js` + `js/mediaAttachments.js` |
 | paste handling | `js/notePasteContext.js` + `js/mediaPasteCatcher.js` |
 | fonts / emoji / scale | `js/noteFont.js`, `js/noteEmojis.js`, `js/noteFontScale.js` |
 | quick actions tray | `js/noteQuickActions.js` |
+
+## Inline highlights (v1)
+
+Notes can carry inline text highlights as `<mark data-hl="yellow|green|blue|pink">…</mark>` inside
+`item.content` and checklist step text. The sanitizer (`js/richText.js`) is the contract: only the
+whitelisted tokens survive; everything else (styles, classes, other tags) is unwrapped. The title
+is excluded in v1. The selection palette (`js/noteHighlightPalette.js`) binds to the content and
+step-text fields only; applying a change goes through the normal commit funnel (DOM wrap, then
+`syncInlineFieldToItem` + `emitItemMutation`), so it is one undo entry and autosaves like typing.
+All renderers (board card, modal, focus pane, popout) render the sanitized markup, so highlights
+are visible everywhere; plain-text consumers (`stripRichText`) drop them.
 
 ## Invariants
 

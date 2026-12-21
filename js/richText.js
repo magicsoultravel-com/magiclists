@@ -1,6 +1,12 @@
 /** @module {"owns":"rich text sanitize, linkify, strip markup", "related":["noteSurface.js","noteModel.js"]} */
-const ALLOWED_TAGS = new Set(['A', 'B', 'STRONG', 'I', 'EM', 'S', 'STRIKE', 'DEL', 'U', 'BR']);
-const MARKUP_RE = /<(?:\/?)(?:a|b|strong|i|em|s|strike|del|u|br)\b/i;
+const ALLOWED_TAGS = new Set(['A', 'B', 'STRONG', 'I', 'EM', 'S', 'STRIKE', 'DEL', 'U', 'BR', 'MARK']);
+const MARKUP_RE = /<(?:\/?)(?:a|b|strong|i|em|s|strike|del|u|br|mark)\b/i;
+// Inline highlight tokens. Stored as a data-hl token (not a hex) so the CSS
+// can map the token to a theme-aware color; only these tokens survive.
+export const HIGHLIGHT_TOKENS = ['yellow', 'green', 'blue', 'pink'];
+export function isHighlightToken(value) {
+    return typeof value === 'string' && HIGHLIGHT_TOKENS.includes(value);
+}
 // `URL_RE` is global for replace(); boolean tests use a non-global twin.
 // `RegExp.test` on a /g pattern advances lastIndex, so reusing URL_RE inside
 // hasRichMarkup made it alternate true/false across calls and flip note text
@@ -96,6 +102,18 @@ function walkNodes(node) {
         if (!href) return Array.from(node.childNodes).map(walkNodes).join('');
         const inner = Array.from(node.childNodes).map(walkNodes).join('');
         return `<a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+    }
+
+    if (tag === 'MARK') {
+        // Only the whitelisted data-hl tokens survive; every other attribute
+        // (class, style, id) is dropped, and an invalid or missing token
+        // unwraps the mark to its children.
+        if (!isHighlightToken(node.getAttribute('data-hl'))) {
+            return Array.from(node.childNodes).map(walkNodes).join('');
+        }
+        const token = node.getAttribute('data-hl');
+        const inner = Array.from(node.childNodes).map(walkNodes).join('');
+        return `<mark data-hl="${token}">${inner}</mark>`;
     }
 
     if (ALLOWED_TAGS.has(tag)) {

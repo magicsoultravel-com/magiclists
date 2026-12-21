@@ -159,3 +159,82 @@ html[data-tile-small-footprint="card"] {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+/* ==========================================================================
+   NOTE TEXT HIGHLIGHTS — inline <mark data-hl> and the highlight palette
+   ========================================================================== */
+:root {
+    --hl-yellow: color-mix(in srgb, #eab308 42%, transparent);
+    --hl-green: color-mix(in srgb, #22c55e 42%, transparent);
+    --hl-blue: color-mix(in srgb, #3b82f6 42%, transparent);
+    --hl-pink: color-mix(in srgb, #ec4899 42%, transparent);
+}
+
+mark[data-hl="yellow"] {
+    background: var(--hl-yellow);
+}
+
+mark[data-hl="green"] {
+    background: var(--hl-green);
+}
+
+mark[data-hl="blue"] {
+    background: var(--hl-blue);
+}
+
+mark[data-hl="pink"] {
+    background: var(--hl-pink);
+}
+
+.note-highlight-popover {
+    position: fixed;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.note-highlight-row {
+    display: flex;
+    gap: 4px;
+}
+
+.note-highlight-dot {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+}
+
+.note-highlight-dot[data-hl="yellow"] {
+    background: var(--hl-yellow);
+}
+
+.note-highlight-dot[data-hl="green"] {
+    background: var(--hl-green);
+}
+
+.note-highlight-dot[data-hl="blue"] {
+    background: var(--hl-blue);
+}
+
+.note-highlight-dot[data-hl="pink"] {
+    background: var(--hl-pink);
+}
+
+.note-highlight-clear {
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+}
