@@ -1,15 +1,24 @@
 /**
- * @module {"owns":"Backup & transfer floating panel: one manager surface for cloud checkpoints, file exports, scheduled backups and imports","related":["cloudBackup.js","scheduledBackup.js","checkpointPartsUi.js","app/services.js","desktopFloatChrome.js","desktopStack.js"],"events":["cloud:status-changed","scheduled:status-changed"]}
+ * @module {"owns":"Backup & transfer floating panel: one manager surface for cloud checkpoints, file exports, scheduled backups and imports","related":["cloudBackup.js","scheduledBackup.js","checkpointPartsUi.js","backup.js","app/services.js","desktopFloatChrome.js","desktopStack.js"],"events":["cloud:status-changed","scheduled:status-changed"]}
  *
  * Compact icon grid, not a wall of text: the ten retired sidebar controls are
- * one tile each (label under the glyph, full sentence on hover), and the
- * schedule group hosts its own interval + start/pause/stop + parts controls so
- * nothing has to be configured in a second popover.
+ * one icon-only tile each (the full sentence rides on hover/aria), the schedule
+ * group hosts its own interval + start/pause/stop + parts controls so nothing
+ * has to be configured in a second popover, and the history group lists each
+ * export target's last export time (the timestamps the export paths persist).
  */
 import { bindFloatResize, mountFloatChrome } from './desktopFloatChrome.js';
 import { raiseDesktopElement } from './desktopStack.js';
 import { escapeAttr, escapeHTML } from './domEscape.js';
 import { ACTION_ICONS, CARD_ICONS } from './icons.js';
+import {
+    formatExportTimestamp,
+    readLastCloudExportAt,
+    readLastLocalExportAt,
+    readLastLocalTxtExportAt,
+    readLastMediaMetaExportAt,
+    readLastMediaZipExportAt
+} from './backup.js';
 import { bindCheckpointPartsUi, renderCheckpointPartsHtml } from './checkpointPartsUi.js';
 import { showAppToast } from './toast.js';
 
@@ -31,8 +40,8 @@ const STATUS_POLL_MS = 1000;
  * Every action the manager exposes, grouped for display. Pure data so the
  * renderer, the click router and the tests all read the same list.
  *
- * `label` is the terse tile caption; `hint` is the sentence that only shows up
- * as the tooltip/aria description.
+ * `label` is the terse tile caption (kept for the aria-label); `hint` is
+ * the sentence that only shows up as the tooltip/aria description.
  */
 export const BACKUP_SECTIONS = Object.freeze([
     Object.freeze({
@@ -71,10 +80,59 @@ export const BACKUP_SECTIONS = Object.freeze([
             Object.freeze({ id: 'import-all', label: 'Everything', hint: 'Restore a full ZIP archive', icon: 'importAll' }),
             Object.freeze({ id: 'import-note', label: 'Note', hint: 'Add a single-note package', icon: 'importNote' })
         ])
+    }),
+    Object.freeze({
+        id: 'history',
+        title: 'History',
+        kind: 'history'
     })
 ]);
 
 const CLOUD_GATED_ACTIONS = new Set(['cloud-export', 'cloud-import']);
+
+/**
+ * Export targets with the readers that already record "last exported" for
+ * them (js/backup.js writes the timestamps; the sidebar stats show them).
+ * The History group lists each with the time it was last exported.
+ */
+export const BACKUP_EXPORT_HISTORY = Object.freeze([
+    Object.freeze({
+        id: 'local-json',
+        label: 'JSON backup',
+        hint: 'Whole-library JSON backup (notes, links, media meta)',
+        readLastExportAt: readLastLocalExportAt
+    }),
+    Object.freeze({
+        id: 'local-txt',
+        label: 'TXT export',
+        hint: 'Every note as plain text',
+        readLastExportAt: readLastLocalTxtExportAt
+    }),
+    Object.freeze({
+        id: 'media-meta',
+        label: 'Media meta',
+        hint: 'Media library metadata as JSON',
+        readLastExportAt: readLastMediaMetaExportAt
+    }),
+    Object.freeze({
+        id: 'media-zip',
+        label: 'Media ZIP',
+        hint: 'Media binaries as a ZIP archive',
+        readLastExportAt: readLastMediaZipExportAt
+    }),
+    Object.freeze({
+        id: 'cloud',
+        label: 'Cloud checkpoint',
+        hint: 'Checkpoint uploaded to the cloud',
+        readLastExportAt: readLastCloudExportAt
+    })
+]);
+
+/** "Last exported" label for one history entry ("Never" before the first). */
+export function formatBackupHistoryAt(entry) {
+    const ts = entry?.readLastExportAt?.();
+    return ts ? formatExportTimestamp(ts) : 'Never';
+}
 
 let panel = null;
 let appApi = null;
@@ -325,7 +383,6 @@ function tileHtml(action) {
     return `<button type="button" class="backup-panel__tile" data-backup-action="${escapeAttr(action.id)}"
                 title="${escapeAttr(action.hint)}" aria-label="${escapeAttr(label)}">
                 <span class="backup-panel__tile-icon" aria-hidden="true">${icon}</span>
-                <span class="backup-panel__tile-label">${escapeHTML(action.label)}</span>
             </button>`;
 }
 
@@ -369,8 +426,30 @@ function scheduleGroupHtml(section) {
             </section>`;
 }
 
+/** One History row: the export target's label plus its last export time. */
+function backupHistoryRowHtml(entry) {
+    const lastAt = formatBackupHistoryAt(entry);
+    return `<div class="backup-panel__history-row" title="${escapeAttr(entry.hint)}">
+                    <span class="backup-panel__history-label">${escapeHTML(entry.label)}</span>
+                    <span class="backup-panel__history-last">Last: ${escapeHTML(lastAt)}</span>
+                </div>`;
+}
+
+/**
+ * The History group: one row per export target with its last export time —
+ * the info the export paths already persisted (see BACKUP_EXPORT_HISTORY).
+ */
+function historySectionHtml(section) {
+    const rows = BACKUP_EXPORT_HISTORY.map((entry) => backupHistoryRowHtml(entry)).join('');
+    return `<section class="backup-panel__group" data-backup-group="${escapeAttr(section.id)}">
+                ${groupHeadHtml(section)}
+                <div class="backup-panel__history">${rows}</div>
+            </section>`;
+}
+
 function sectionHtml(section) {
     if (section.kind === 'schedule') return scheduleGroupHtml(section);
+    if (section.kind === 'history') return historySectionHtml(section);
     const tiles = section.actions.map((action) => tileHtml(action)).join('');
     return `<section class="backup-panel__group" data-backup-group="${escapeAttr(section.id)}">
                 ${groupHeadHtml(section)}
@@ -422,6 +501,13 @@ function applyStatus(status = readStatus()) {
     if (stopBtn) {
         stopBtn.disabled = !enabled;
         stopBtn.classList.toggle('is-disabled', !enabled);
+    }
+
+    // Export history can move while the panel sits open (manual export, cloud
+    // upload, scheduled checkpoint) — refresh the last-export times.
+    const historyHost = panel.querySelector('.backup-panel__history');
+    if (historyHost) {
+        historyHost.innerHTML = BACKUP_EXPORT_HISTORY.map((entry) => backupHistoryRowHtml(entry)).join('');
     }
 
     panel.querySelectorAll('[data-backup-action]').forEach((tile) => {

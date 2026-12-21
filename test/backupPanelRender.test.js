@@ -7,7 +7,7 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { BACKUP_SECTIONS } from '../js/exportImportOverlay.js';
+import { BACKUP_SECTIONS, BACKUP_EXPORT_HISTORY } from '../js/exportImportOverlay.js';
 
 /** Minimal element stub for the panel shell + chrome mount. */
 function makeEl(extra = {}) {
@@ -140,7 +140,16 @@ describe('backup manager · rendered shell', () => {
     it('renders every group, schedule included', () => {
         const body = panel.nodes.get('[data-backup-body]').innerHTML;
         const groups = [...body.matchAll(/data-backup-group="([^"]+)"/g)].map((m) => m[1]);
-        assert.deepEqual(groups, ['cloud', 'export', 'schedule', 'import']);
+        assert.deepEqual(groups, ['cloud', 'export', 'schedule', 'import', 'history']);
+    });
+
+    it('renders the export history group with one row per export target', () => {
+        const body = panel.nodes.get('[data-backup-body]').innerHTML;
+        assert.match(body, /data-backup-group="history"/);
+        for (const entry of BACKUP_EXPORT_HISTORY) {
+            assert.ok(body.includes(`>${entry.label}<`), `history row for ${entry.id}`);
+            assert.ok(body.includes('Last: Never'), 'no export yet -> Never');
+        }
     });
 
     it('renders one icon tile per action, hint on hover only', () => {
@@ -156,6 +165,7 @@ describe('backup manager · rendered shell', () => {
         }
         assert.doesNotMatch(body, /backup-panel__row-hint/);
         assert.doesNotMatch(body, /backup-panel__group-desc/);
+        assert.doesNotMatch(body, /backup-panel__tile-label/, 'tiles are icon-only; the hint rides on hover/aria');
     });
 
     it('renders the schedule controls inline (interval, transport, parts)', () => {

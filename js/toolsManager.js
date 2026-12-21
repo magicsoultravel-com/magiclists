@@ -79,22 +79,6 @@ export const ToolsManager = {
         this.renderManagers();
     },
 
-    async managerIsOpen(id) {
-        if (id === 'categories') {
-            const { CategoriesOverlay } = await import('./categoriesOverlay.js');
-            return !!CategoriesOverlay.isOpen?.();
-        }
-        if (id === 'media') {
-            const { MediaLibraryOverlay } = await import('./mediaLibraryOverlay.js');
-            return !!MediaLibraryOverlay.isOpen?.();
-        }
-        if (id === 'backup') {
-            const { ExportImportOverlay } = await import('./exportImportOverlay.js');
-            return !!ExportImportOverlay.isOpen?.();
-        }
-        return false;
-    },
-
     /**
      * Only the classes that actually move the panel's bounds may trigger a
      * broadcast. Anything else (detached-mode sizing, drag markers) would make
@@ -208,11 +192,9 @@ export const ToolsManager = {
             return;
         }
         const buttonId = { categories: 'btn-manage-categories', media: 'btn-media-library', backup: 'btn-backup-manager' };
-        // Overlay open-state is async (dynamic imports); render closed first,
-        // then repaint active states once known — same tick for warm modules.
         this.managersHost.innerHTML = `<span class="sidebar-tools__managers-label">Managers</span><span class="sidebar-tools__managers-grid">${visible.map((entry) => {
             const cls = entry.id === 'backup' ? ' schedule-export-btn' : '';
-            return `<button type="button" id="${buttonId[entry.id]}" class="btn btn--compact btn--icon${cls}" data-tool-manager="${entry.id}" title="${escapeHtml(entry.label)}" aria-label="${escapeHtml(entry.label)}" aria-pressed="false">${entry.icon()}</button>`;
+            return `<button type="button" id="${buttonId[entry.id]}" class="btn btn--compact btn--icon${cls}" data-tool-manager="${entry.id}" title="${escapeHtml(entry.label)}" aria-label="${escapeHtml(entry.label)}">${entry.icon()}</button>`;
         }).join('')}</span>`;
         this.managersHost.querySelectorAll('[data-tool-manager]').forEach((btn) => {
             btn.addEventListener('click', (e) => {
@@ -220,14 +202,6 @@ export const ToolsManager = {
                 const id = e.currentTarget.getAttribute('data-tool-manager');
                 if (id) this.openManager(id);
             });
-        });
-        visible.forEach((entry) => {
-            this.managerIsOpen(entry.id).then((open) => {
-                const btn = this.managersHost?.querySelector(`[data-tool-manager="${entry.id}"]`);
-                if (!btn || !open) return;
-                btn.classList.add('active');
-                btn.setAttribute('aria-pressed', 'true');
-            }).catch(() => {});
         });
         import('./scheduledBackup.js')
             .then(({ ScheduledBackup }) => ScheduledBackup.syncButton())

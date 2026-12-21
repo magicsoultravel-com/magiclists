@@ -394,6 +394,7 @@
     "test/drawingBoardUndoWiring.test.js",
     "test/drawingBoardView.test.js",
     "test/drawingBoardZLevel.test.js",
+    "test/exportImportPanelCss.test.js",
     "test/fcTransitionFly.test.js",
     "test/fileCabinetCategoryRail.test.js",
     "test/fileCabinetDrag.test.js",

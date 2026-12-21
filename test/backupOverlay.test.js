@@ -11,6 +11,8 @@ import path from 'node:path';
 
 import {
     BACKUP_SECTIONS,
+    BACKUP_EXPORT_HISTORY,
+    formatBackupHistoryAt,
     formatCloudStatus,
     formatSchedulerStatus
 } from '../js/exportImportOverlay.js';
@@ -60,8 +62,19 @@ describe('backup manager · action catalogue', () => {
         }
     });
 
-    it('exposes cloud, export, schedule and import groups in that order', () => {
-        assert.deepEqual(BACKUP_SECTIONS.map((s) => s.id), ['cloud', 'export', 'schedule', 'import']);
+    it('exposes cloud, export, schedule, import and history groups in that order', () => {
+        assert.deepEqual(BACKUP_SECTIONS.map((s) => s.id), ['cloud', 'export', 'schedule', 'import', 'history']);
+    });
+
+    it('keeps one history row per export target with a last-export time', () => {
+        assert.equal(BACKUP_EXPORT_HISTORY.length, 5);
+        for (const entry of BACKUP_EXPORT_HISTORY) {
+            assert.ok(entry.label, `missing label for ${entry.id}`);
+            assert.ok(entry.hint, `missing hint for ${entry.id}`);
+            assert.equal(typeof entry.readLastExportAt, 'function');
+            // No export yet in a fresh storage -> "Never".
+            assert.equal(formatBackupHistoryAt(entry), 'Never');
+        }
     });
 
     it('gives the schedule its own group with no tile of its own', () => {
@@ -151,5 +164,11 @@ describe('backup manager · DOM contract', () => {
         assert.match(scheduledSrc, /btn-backup-manager/);
         assert.match(scheduledSrc, /syncScheduleRingButton/);
         assert.doesNotMatch(quickActionsSrc, /btn-backup-manager/, 'backup launcher moved out of Actions');
+    });
+
+    it('manager launcher buttons are plain click targets (no open-state pressed state)', () => {
+        assert.doesNotMatch(toolsManagerSrc, /managerIsOpen/, 'the open-state probe was removed');
+        assert.doesNotMatch(toolsManagerSrc, /classList\.add\('active'\)/, 'launcher buttons no longer get an active class');
+        assert.doesNotMatch(toolsManagerSrc, /aria-pressed=\"true"/, 'launcher buttons no longer report pressed state');
     });
 });

@@ -1,4 +1,4 @@
-/** @css {"owns":"backup & transfer floating panel: compact tile groups + inline schedule controls", "js":["exportImportOverlay.js"]} */
+/** @css {"owns":"backup & transfer floating panel: compact tile groups, inline schedule controls and export history", "js":["exportImportOverlay.js"]} */
 
 /* The panel is a small tool window: header, one scrolling body, no footer —
    the cloud/schedule state lives once, inside its own group header. */
@@ -121,6 +121,15 @@
 }
 
 .backup-panel__group-title {
+    margin: 0;
+    flex: 0 0 auto;
+    font-size: calc(0.56rem * var(--note-font-scale, 1));
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.6;
+}
+
 /* ── action tiles ───────────────────────────────────────────────────────── */
 
 .backup-panel__tiles {
@@ -171,12 +180,6 @@
 .backup-panel__tile-icon svg {
     width: 14px;
     height: 14px;
-}
-
-.backup-panel__tile-label {
-    font-size: calc(0.6rem * var(--note-font-scale, 1));
-    font-weight: 500;
-    white-space: nowrap;
 }
 
 /* ── schedule group ─────────────────────────────────────────────────────── */
@@ -287,13 +290,29 @@
     opacity: 0.6;
 }
 
-    margin: 0;
-    flex: 0 0 auto;
+/* ── export history ───────────────────────────────────────────────────────── */
+
+.backup-panel__history {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+}
+
+.backup-panel__history-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
     font-size: calc(0.56rem * var(--note-font-scale, 1));
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    opacity: 0.6;
+}
+
+.backup-panel__history-label {
+    opacity: 0.85;
+}
+
+.backup-panel__history-last {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
 }
 
 /* One state line per group (cloud connection / next run). No duplicate copy
