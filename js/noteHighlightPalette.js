@@ -1,6 +1,8 @@
-/** @module {"owns":"note highlight palette UI and range wrapping", "related":["richText.js","noteSurfaceMutations.js"], "events":[]} */
+/** @module {"owns":"note highlight palette UI and range wrapping", "related":["richText.js","noteSurfaceMutations.js","popoverPosition.js","icons.js"], "events":[]} */
 import { HIGHLIGHT_TOKENS } from './richText.js';
 import { syncInlineFieldToItem, emitItemMutation } from './noteSurfaceMutations.js';
+import { positionPopoverAboveRect } from './popoverPosition.js';
+import { CARD_ICONS, FORMAT_ICONS } from './icons.js';
 
 // v1 scope: the note content field and checklist step text. The title is
 // deliberately excluded (see docs/notes.md work notes).
@@ -8,105 +10,126 @@ const TARGET_FIELD_SEL = '[data-field="content"], [data-field="step-text"]';
 const TARGET_FIELD_CLASS = 'rich-text--edit';
 
 let popoverEl = null;
-let pending = null; // { el, range } | { el, mark }
-const boundRoots = new Set();
-const itemByRoot = new Map();
+let triggerEl = null;
+let pending = null; // { el, range } — range is a clone, detached from the live selection
+const itemByRoot = new WeakMap();
+const boundDocs = new WeakSet();
+const pointerDownDocs = new WeakSet();
+const selectionFrames = new WeakMap();
 
 function isTargetField(el) {
     return !!el && el.matches?.(TARGET_FIELD_SEL) && el.classList.contains(TARGET_FIELD_CLASS);
 }
 
-function getTargetFields() {
-    return Array.from(document.querySelectorAll(TARGET_FIELD_SEL)).filter(isTargetField);
+function popoverOpen() {
+    return !!popoverEl && !popoverEl.classList.contains('is-hidden');
 }
 
 function hidePopover() {
-    if (popoverEl) {
-        popoverEl.classList.add('is-hidden');
-    }
+    pending = null;
+    if (!popoverEl) return;
+    popoverEl.classList.add('is-hidden');
+    popoverEl.classList.remove('is-open');
+    triggerEl?.setAttribute('aria-expanded', 'false');
 }
 
-function showPopover(el, anchorRect) {
-    if (!popoverEl) {
-        popoverEl = document.createElement('div');
-        popoverEl.className = 'note-highlight-popover';
-        popoverEl.setAttribute('role', 'group');
-        popoverEl.setAttribute('aria-label', 'Note text highlight options');
-        document.body.appendChild(popoverEl);
-        const row = document.createElement('div');
-        row.className = 'note-highlight-row';
-        for (const token of HIGHLIGHT_TOKENS) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'note-highlight-dot';
-            btn.dataset.hl = token;
-            btn.title = `Highlight ${token}`;
-            btn.setAttribute('aria-label', `Highlight ${token}`);
-            row.appendChild(btn);
-        }
-        const clear = document.createElement('button');
-        clear.type = 'button';
-        clear.className = 'note-highlight-clear';
-        clear.textContent = 'Clear';
-        clear.title = 'Remove highlight';
-        clear.setAttribute('aria-label', 'Remove highlight');
-        popoverEl.appendChild(row);
-        popoverEl.appendChild(clear);
-        for (const btn of popoverEl.querySelectorAll('.note-highlight-dot')) {
-            btn.addEventListener('click', () => applyHighlight(el, btn.dataset.hl));
-        }
-        clear.addEventListener('click', () => applyHighlight(el, null));
+function buildPopover(doc) {
+    popoverEl = doc.createElement('div');
+    popoverEl.className = 'note-highlight-popover';
+    popoverEl.setAttribute('role', 'group');
+    popoverEl.setAttribute('aria-label', 'Note text highlight options');
+
+    // Collapsed: one circle. Hover / focus / click rolls the single row out.
+    triggerEl = doc.createElement('button');
+    triggerEl.type = 'button';
+    triggerEl.className = 'note-highlight-trigger';
+    triggerEl.title = 'Highlight options';
+    triggerEl.setAttribute('aria-label', 'Highlight options');
+    triggerEl.setAttribute('aria-haspopup', 'true');
+    triggerEl.setAttribute('aria-expanded', 'false');
+    triggerEl.innerHTML = FORMAT_ICONS.highlighter;
+    popoverEl.appendChild(triggerEl);
+
+    const row = doc.createElement('div');
+    row.className = 'note-highlight-row';
+    for (const token of HIGHLIGHT_TOKENS) {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'note-highlight-dot';
+        btn.dataset.hl = token;
+        btn.title = `Highlight ${token}`;
+        btn.setAttribute('aria-label', `Highlight ${token}`);
+        btn.addEventListener('click', () => applyHighlight(token));
+        row.appendChild(btn);
+    }
+    const clear = doc.createElement('button');
+    clear.type = 'button';
+    clear.className = 'note-highlight-clear';
+    clear.title = 'Remove highlight';
+    clear.setAttribute('aria-label', 'Remove highlight');
+    clear.innerHTML = CARD_ICONS.close;
+    clear.addEventListener('click', () => applyHighlight(null));
+    row.appendChild(clear);
+    popoverEl.appendChild(row);
+
+    triggerEl.addEventListener('click', () => {
+        const open = popoverEl.classList.toggle('is-open');
+        triggerEl.setAttribute('aria-expanded', String(open));
+    });
+    // Keep the document selection alive so extractContents wraps the right range.
+    popoverEl.addEventListener('pointerdown', (e) => e.preventDefault());
+    doc.body.appendChild(popoverEl);
+}
+
+function showPopover(doc, rect) {
+    if (!popoverEl || popoverEl.ownerDocument !== doc) {
+        popoverEl?.remove();
+        triggerEl = null;
+        buildPopover(doc);
     }
     popoverEl.classList.remove('is-hidden');
-    positionPopover(popoverEl, anchorRect);
-}
-
-function positionPopover(pop, rect) {
-    if (!rect) return;
-    const gap = 8;
-    const margin = 8;
-    const popW = pop.offsetWidth;
-    const popH = pop.offsetHeight;
-    let top = rect.bottom + gap;
-    let left = rect.right - popW;
-    if (top + popH > window.innerHeight - margin) {
-        top = rect.top - popH - gap;
-    }
-    left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin));
-    top = Math.max(margin, top);
-    pop.style.top = `${top}px`;
-    pop.style.left = `${left}px`;
+    positionPopoverAboveRect(popoverEl, rect);
 }
 
 function unwrapNode(node) {
     if (!node.parentNode) return false;
     const parent = node.parentNode;
-    const frag = document.createDocumentFragment();
+    const doc = node.ownerDocument || document;
+    const frag = doc.createDocumentFragment();
     while (node.firstChild) frag.appendChild(node.firstChild);
     parent.replaceChild(frag, node);
     return true;
 }
 
-function unwrapMarksInRange(el, range) {
-    const marks = Array.from(el.querySelectorAll('mark[data-hl]'));
+// A mark is "inside" the range when its rect is contained in the range's
+// rect (tolerant to sub-pixel differences). This is deterministic and does
+// not depend on Range.intersectsNode boundary quirks.
+export function rectContainsRect(outer, inner) {
+    return inner.left >= outer.left - 1 && inner.right <= outer.right + 1
+        && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+}
+
+function unwrapMarksInsideRange(el, range) {
     let changed = false;
-    for (const mark of marks) {
-        if (range.intersectsNode(mark) && unwrapNode(mark)) changed = true;
+    for (const mark of Array.from(el.querySelectorAll('mark[data-hl]'))) {
+        if (rectContainsRect(range.getBoundingClientRect(), mark.getBoundingClientRect())
+            && unwrapNode(mark)) changed = true;
     }
     return changed;
 }
 
 function wrapRangeWithMark(el, range, token) {
-    unwrapMarksInRange(el, range);
+    const doc = el.ownerDocument || document;
+    unwrapMarksInsideRange(el, range);
     const frag = range.extractContents();
     if (!frag.childNodes.length) return false;
-    const mark = document.createElement('mark');
+    const mark = doc.createElement('mark');
     mark.setAttribute('data-hl', token);
     mark.appendChild(frag);
     range.insertNode(mark);
-    const sel = window.getSelection();
+    const sel = doc.getSelection ? doc.getSelection() : doc.defaultView?.getSelection?.();
     if (sel) {
-        const newRange = document.createRange();
+        const newRange = doc.createRange();
         try {
             newRange.selectNodeContents(mark);
         } catch { /* ignore */ }
@@ -116,26 +139,14 @@ function wrapRangeWithMark(el, range, token) {
     return true;
 }
 
-function findEnclosingMark(el) {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return null;
-    let node = sel.anchorNode;
-    while (node) {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-            if (node.matches?.('mark[data-hl]')) return node;
-            if (el.contains(node)) break;
-        }
-        node = node.parentNode;
-    }
-    return null;
-}
-
-function resolveSelectionTarget() {
-    const sel = window.getSelection();
+function resolveSelectionTarget(doc) {
+    const win = doc.defaultView || window;
+    const sel = win.getSelection();
     if (!sel || sel.rangeCount === 0) return null;
     const range = sel.getRangeAt(0);
     if (range.collapsed) return null;
-    for (const el of getTargetFields()) {
+    const fields = Array.from(doc.querySelectorAll(TARGET_FIELD_SEL)).filter(isTargetField);
+    for (const el of fields) {
         if (el.contains(range.commonAncestorContainer)) {
             return { el, range };
         }
@@ -143,26 +154,25 @@ function resolveSelectionTarget() {
     return null;
 }
 
-function checkSelection() {
-    const target = resolveSelectionTarget();
-    if (target) {
-        pending = target;
-        const rect = target.range.getBoundingClientRect();
-        if (rect) showPopover(target.el, rect);
+function scheduleSelectionCheck(doc) {
+    if (selectionFrames.has(doc)) return;
+    const win = doc.defaultView || window;
+    const raf = win.requestAnimationFrame || ((cb) => setTimeout(cb, 16));
+    selectionFrames.set(doc, raf(() => {
+        selectionFrames.delete(doc);
+        checkSelection(doc);
+    }));
+}
+
+function checkSelection(doc) {
+    if (pointerDownDocs.has(doc)) return;
+    const target = resolveSelectionTarget(doc);
+    if (!target) {
+        if (popoverOpen()) hidePopover();
         return;
     }
-    // Collapsed selection: if the caret sits inside a highlight, keep the
-    // palette so clicking a color recolors that mark.
-    for (const el of getTargetFields()) {
-        const mark = findEnclosingMark(el);
-        if (mark) {
-            pending = { el, mark };
-            const rect = mark.getBoundingClientRect();
-            if (rect) showPopover(el, rect);
-            return;
-        }
-    }
-    hidePopover();
+    pending = { el: target.el, range: target.range.cloneRange() };
+    showPopover(doc, target.range.getBoundingClientRect());
 }
 
 function commitFieldChange(el) {
@@ -180,38 +190,54 @@ function commitFieldChange(el) {
     });
 }
 
-function applyHighlight(el, token) {
+function applyHighlight(token) {
+    const target = pending;
+    if (!target) {
+        hidePopover();
+        return;
+    }
+    const { el } = target;
     let changed = false;
-    if (pending) {
-        if (token === null) {
-            if (pending.mark) {
-                if (unwrapNode(pending.mark)) changed = true;
-            } else if (pending.range) {
-                changed = unwrapMarksInRange(el, pending.range);
-            } else {
-                el.querySelectorAll('mark[data-hl]').forEach((m) => { unwrapNode(m); });
-            }
-        } else if (pending.mark) {
-            if (pending.mark.getAttribute('data-hl') !== token) {
-                pending.mark.setAttribute('data-hl', token);
-                changed = true;
-            }
-        } else if (pending.range) {
-            if (wrapRangeWithMark(el, pending.range, token)) changed = true;
-        } else {
-            const mark = findEnclosingMark(el);
-            if (mark && mark.getAttribute('data-hl') !== token) {
-                mark.setAttribute('data-hl', token);
-                changed = true;
-            }
-        }
+    if (token === null) {
+        // Clear: unwrap every highlight mark in the field.
+        el.querySelectorAll('mark[data-hl]').forEach((m) => {
+            if (unwrapNode(m)) changed = true;
+        });
+    } else if (target.range) {
+        changed = wrapRangeWithMark(el, target.range, token);
     }
     hidePopover();
-    if (el && changed) commitFieldChange(el);
+    if (changed) commitFieldChange(el);
 }
 
-function maybeShowForField(el) {
-    checkSelection();
+function bindDocument(doc) {
+    if (!doc || boundDocs.has(doc)) return;
+    boundDocs.add(doc);
+    const win = doc.defaultView || window;
+    const inPopover = (e) => !!popoverEl && popoverEl.ownerDocument === doc
+        && popoverEl.contains(e.target);
+    doc.addEventListener('pointerdown', (e) => {
+        pointerDownDocs.add(doc);
+        if (inPopover(e)) return;
+        if (popoverOpen()) hidePopover();
+    }, true);
+    doc.addEventListener('pointerup', (e) => {
+        pointerDownDocs.delete(doc);
+        if (inPopover(e)) return;
+        scheduleSelectionCheck(doc);
+    }, true);
+    doc.addEventListener('pointercancel', () => { pointerDownDocs.delete(doc); }, true);
+    doc.addEventListener('keyup', () => scheduleSelectionCheck(doc));
+    doc.addEventListener('selectionchange', () => {
+        if (!pointerDownDocs.has(doc)) scheduleSelectionCheck(doc);
+    });
+    doc.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hidePopover();
+    });
+    doc.addEventListener('scroll', () => {
+        if (popoverOpen()) hidePopover();
+    }, true);
+    win.addEventListener('resize', () => hidePopover());
 }
 
 /**
@@ -221,25 +247,6 @@ function maybeShowForField(el) {
  * @param {object|null} item
  */
 export function initNoteHighlightPalette(root, item) {
-    if (!root) return;
-    if (boundRoots.has(root)) return; // already bound
-    boundRoots.add(root);
-    itemByRoot.set(root, item || null);
-    const fields = Array.from(root.querySelectorAll(TARGET_FIELD_SEL)).filter(isTargetField);
-    for (const el of fields) {
-        el.addEventListener('mouseup', () => maybeShowForField(el));
-        el.addEventListener('keyup', () => maybeShowForField(el));
-    }
-    document.addEventListener('selectionchange', () => {
-        checkSelection();
-    });
-    document.addEventListener('pointerdown', (e) => {
-        if (popoverEl && !popoverEl.contains(e.target)
-            && !getTargetFields().some((el) => el.contains(e.target))) {
-            hidePopover();
-        }
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') hidePopover();
-    });
+    if (root) itemByRoot.set(root, item || null);
+    bindDocument(root?.ownerDocument || document);
 }

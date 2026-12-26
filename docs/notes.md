@@ -69,7 +69,12 @@ is excluded in v1. The selection palette (`js/noteHighlightPalette.js`) binds to
 step-text fields only; applying a change goes through the normal commit funnel (DOM wrap, then
 `syncInlineFieldToItem` + `emitItemMutation`), so it is one undo entry and autosaves like typing.
 All renderers (board card, modal, focus pane, popout) render the sanitized markup, so highlights
-are visible everywhere; plain-text consumers (`stripRichText`) drop them.
+are visible everywhere; plain-text consumers (`stripRichText`) drop them. The palette only appears
+for a non-collapsed selection inside the content or step-text field (a collapsed caret never opens
+it): one trigger circle above the selection, whose hover/focus/click rolls out a single row of the
+four colour dots plus Clear. When a new selection overlaps existing highlights, the overlapped
+parts are absorbed into the new single highlight; Clear removes every highlight in the target
+field. Placement comes from `positionPopoverAboveRect` in `js/popoverPosition.js`.
 
 ## Invariants
 

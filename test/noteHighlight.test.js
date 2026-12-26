@@ -29,3 +29,29 @@ describe('note highlight whitelist', () => {
         assert.equal(hasRichMarkup('plain text'), false);
     });
 });
+
+const { rectContainsRect } = await import('../js/noteHighlightPalette.js');
+
+describe('rectContainsRect', () => {
+    it('contains a rect fully inside another (tolerant)', () => {
+        const outer = { left: 0, right: 100, top: 0, bottom: 50 };
+        const inner = { left: 10, right: 90, top: 5, bottom: 45 };
+        assert.equal(rectContainsRect(outer, inner), true);
+    });
+    it('rejects a rect that pokes out', () => {
+        const outer = { left: 0, right: 100, top: 0, bottom: 50 };
+        const inner = { left: 90, right: 110, top: 5, bottom: 45 };
+        assert.equal(rectContainsRect(outer, inner), false);
+    });
+});
+
+const { CARD_ICONS, FORMAT_ICONS } = await import('../js/icons.js');
+
+describe('note highlight palette icons', () => {
+    it('defines the trigger and clear icons', () => {
+        assert.equal(typeof FORMAT_ICONS.highlighter, 'string');
+        assert.match(FORMAT_ICONS.highlighter, /^<svg /);
+        assert.equal(typeof CARD_ICONS.close, 'string');
+        assert.match(CARD_ICONS.close, /^<svg /);
+    });
+});

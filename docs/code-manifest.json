@@ -460,6 +460,7 @@
     "test/planner.test.js",
     "test/popoutLockRefresh.test.js",
     "test/popoutWindows.test.js",
+    "test/popoverPosition.test.js",
     "test/quickScribble.test.js",
     "test/radioCast.test.js",
     "test/radioVisualizerAudioGraph.test.js",

@@ -93,7 +93,8 @@ export const FORMAT_ICONS = {
     smaller: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><text x="1.5" y="9" font-size="6" fill="currentColor" font-family="system-ui,sans-serif">A</text><path d="M8 8.5l2.5 1.5" fill="none" stroke="currentColor" stroke-width="0.85" stroke-linecap="round"/></svg>',
     larger: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><text x="1" y="9.5" font-size="8" fill="currentColor" font-family="system-ui,sans-serif">A</text><path d="M8.5 7.5l2.5 2" fill="none" stroke="currentColor" stroke-width="0.85" stroke-linecap="round"/></svg>',
     toChecklist: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><rect x="1.8" y="2.4" width="2.2" height="2.2" rx="0.35" fill="none" stroke="currentColor" stroke-width="0.85"/><rect x="1.8" y="5.4" width="2.2" height="2.2" rx="0.35" fill="none" stroke="currentColor" stroke-width="0.85"/><rect x="1.8" y="8.4" width="2.2" height="2.2" rx="0.35" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M5.2 3.5h5M5.2 6.5h5M5.2 9.5h4" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"/></svg>',
-    toNotes: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><path d="M2.2 3.2h7.6M2.2 6h7.6M2.2 8.8h5.6" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round"/></svg>'
+    toNotes: '<svg viewBox="0 0 12 12" width="11" height="11" focusable="false"><path d="M2.2 3.2h7.6M2.2 6h7.6M2.2 8.8h5.6" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round"/></svg>',
+    highlighter: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M2 9.2h8M3.6 9.2l3.2-6 2.4 2.4-3.2 6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>'
 };
 
 export const ACTION_ICONS = {
@@ -172,7 +173,7 @@ export const ACTION_ICONS = {
 export const DRAWING_ICONS = {
     pen: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M8.8 1.2 10.8 3.2 4.6 9.4 2.2 9.8l.4-2.4 6.2-6.2z" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>',
     marker: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M2.4 8.8h7.2M3.2 8.8l4-5.6 2.4 2.4-4 5.6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    highlighter: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M2 9.2h8M3.6 9.2l3.2-6 2.4 2.4-3.2 6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>',
+    highlighter: FORMAT_ICONS.highlighter,
     pencil: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M7.6 1.6 10.4 4.4 4.2 10.6 1.8 10.8l.2-2.4 5.6-6.8z" fill="none" stroke="currentColor" stroke-width="0.85" stroke-linejoin="round"/></svg>',
     spray: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><circle cx="4" cy="5" r="1.2" fill="currentColor" opacity="0.7"/><circle cx="6.5" cy="4" r="0.9" fill="currentColor" opacity="0.5"/><circle cx="8" cy="6.5" r="1" fill="currentColor" opacity="0.6"/><path d="M2 10h8" fill="none" stroke="currentColor" stroke-width="0.85" stroke-linecap="round"/></svg>',
     calligraphy: '<svg viewBox="0 0 12 12" width="12" height="12" focusable="false"><path d="M2.2 8.8 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="butt"/><path d="M2.2 8.8 9.8 3.2" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" opacity="0.35"/></svg>',
